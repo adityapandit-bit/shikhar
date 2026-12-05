@@ -25,7 +25,9 @@ class AdminDashboard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             const Text('Manage your tuition from one place.'),
+
             const SizedBox(height: 24),
+
             const Text(
               'Academic Programs',
               style: TextStyle(
@@ -34,11 +36,30 @@ class AdminDashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            _card('Classes 7, 8 & 9', 'School Tuition', Icons.school),
-            _card('Classes 10, 11 & 12', 'Board Preparation', Icons.menu_book),
-            _card('NDA Preparation', 'Competitive Exams', Icons.military_tech),
-            _card('SAT Preparation', 'International Exams', Icons.public),
+
+            _card(
+              'Classes 7, 8 & 9',
+              'School Tuition',
+              Icons.school,
+            ),
+            _card(
+              'Classes 10, 11 & 12',
+              'Board Preparation',
+              Icons.menu_book,
+            ),
+            _card(
+              'NDA Preparation',
+              'Competitive Exams',
+              Icons.military_tech,
+            ),
+            _card(
+              'SAT Preparation',
+              'International Exams',
+              Icons.public,
+            ),
+
             const SizedBox(height: 24),
+
             const Text(
               'Management',
               style: TextStyle(
@@ -47,10 +68,27 @@ class AdminDashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
-            _card('Manage Students', 'Student records', Icons.people),
-            _card('Manage Subjects', 'Subjects and syllabus', Icons.book),
-            _card('Manage Content', 'Notes, PDFs, videos and tests', Icons.folder),
-            _card('Announcements', 'Updates for students', Icons.notifications),
+
+            _card(
+              'Manage Students',
+              'Student records',
+              Icons.people,
+            ),
+            _card(
+              'Manage Subjects',
+              'Subjects and syllabus',
+              Icons.book,
+            ),
+            _card(
+              'Manage Content',
+              'Notes, PDFs, videos and tests',
+              Icons.folder,
+            ),
+            _card(
+              'Announcements',
+              'Updates for students',
+              Icons.notifications,
+            ),
           ],
         ),
       ),
@@ -64,7 +102,10 @@ class AdminDashboard extends StatelessWidget {
         leading: Icon(icon, size: 30),
         title: Text(title),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        trailing: const Icon(
+          Icons.arrow_forward_ios,
+          size: 16,
+        ),
       ),
     );
   }
