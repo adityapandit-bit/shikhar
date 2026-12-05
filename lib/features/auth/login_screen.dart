@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
+import '../dashboard/admin_dashboard.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -47,7 +48,11 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       if (response.user != null) {
-        showMessage('Login successful! Welcome to SHIKHAR.');
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => const AdminDashboard(),
+          ),
+        );
       }
     } on AuthException catch (error) {
       if (mounted) showMessage(error.message);
@@ -88,7 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Your School. Your Growth. Your Future.'),
+                  const Text(
+                    'Your School. Your Growth. Your Future.',
+                  ),
                   const SizedBox(height: 40),
 
                   TextFormField(
