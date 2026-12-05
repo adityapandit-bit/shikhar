@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import '../features/auth/login_screen.dart';
 
 class ShikharApp extends StatelessWidget {
   const ShikharApp({super.key});
@@ -7,7 +8,7 @@ class ShikharApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Shikhar',
+      title: 'SHIKHAR',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
@@ -15,30 +16,7 @@ class ShikharApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const ShikharHome(),
-    );
-  }
-}
-
-class ShikharHome extends StatelessWidget {
-  const ShikharHome({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('SHIKHAR'),
-      ),
-      body: const Center(
-        child: Text(
-          'Your School. Your Growth. Your Future.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
+      home: const LoginScreen(),
     );
   }
 }
