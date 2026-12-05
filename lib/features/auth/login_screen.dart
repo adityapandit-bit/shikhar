@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/config/supabase_config.dart';
 import 'dashboard/admin_dashboard.dart';
 
-class AdminDashboard extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
@@ -97,7 +97,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Your School. Your Growth. Your Future.',
                   ),
                   const SizedBox(height: 40),
-
                   TextFormField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -116,9 +115,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 18),
-
                   TextFormField(
                     controller: passwordController,
                     obscureText: obscurePassword,
@@ -146,9 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 28),
-
                   SizedBox(
                     width: double.infinity,
                     height: 52,
