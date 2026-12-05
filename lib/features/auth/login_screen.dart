@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
-import '../dashboard/admin_dashboard.dart';
+import 'dashboard/admin_dashboard.dart';
 
-class LoginScreen extends StatefulWidget {
+class AdminDashboard extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
