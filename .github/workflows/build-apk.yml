@@ -23,6 +23,9 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
 
+      - name: Remove generated template tests
+        run: rm -rf test
+
       - name: Install dependencies
         run: flutter pub get
 
