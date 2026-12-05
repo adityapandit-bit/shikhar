@@ -4,14 +4,15 @@ name: SHIKHAR Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Flutter
@@ -19,13 +20,16 @@ jobs:
         with:
           channel: stable
 
-      - name: Get dependencies
+      - name: Generate Android project
+        run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
+
+      - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze
+      - name: Analyze Flutter code
         run: flutter analyze --no-fatal-infos
 
-      - name: Build APK
+      - name: Build release APK
         run: |
           flutter build apk --release \
             --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
