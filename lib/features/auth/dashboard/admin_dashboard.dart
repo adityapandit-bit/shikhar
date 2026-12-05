@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../students/student_management.dart';
+import 'package:shikhar/features/students/student_management.dart';
 
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
