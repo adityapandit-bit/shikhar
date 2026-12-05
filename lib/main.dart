@@ -1,8 +1,18 @@
 
 import 'package:flutter/material.dart';
-import 'app/shikhar_app.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
+import 'app/shikhar_app.dart';
+import 'core/config/supabase_config.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.publishableKey,
+  );
+
   runApp(const ShikharApp());
 }
+
