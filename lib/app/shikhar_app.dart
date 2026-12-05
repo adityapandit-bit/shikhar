@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
-import '../features/auth/login_screen.dart';
+
+import '../features/home/welcome_screen.dart';
 
 class ShikharApp extends StatelessWidget {
   const ShikharApp({super.key});
@@ -10,13 +11,8 @@ class ShikharApp extends StatelessWidget {
     return MaterialApp(
       title: 'SHIKHAR',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF3157D5),
-        ),
-        useMaterial3: true,
-      ),
-      home: const LoginScreen(),
+      theme: ThemeData.dark(),
+      home: const WelcomeScreen(),
     );
   }
 }
