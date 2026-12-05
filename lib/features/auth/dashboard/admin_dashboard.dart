@@ -1,5 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../students/student_management.dart';
 
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
@@ -33,8 +36,11 @@ class AdminDashboard extends StatelessWidget {
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await Supabase.instance.client.auth.signOut();
+
               if (context.mounted) {
-                Navigator.of(context).popUntil((route) => route.isFirst);
+                Navigator.of(context).popUntil(
+                  (route) => route.isFirst,
+                );
               }
             },
           ),
@@ -66,12 +72,14 @@ class AdminDashboard extends StatelessWidget {
 
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns = constraints.maxWidth > 650 ? 4 : 2;
+                  final columns =
+                      constraints.maxWidth > 650 ? 4 : 2;
 
                   return GridView.count(
                     crossAxisCount: columns,
                     shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
+                    physics:
+                        const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                     childAspectRatio: 1.35,
@@ -170,7 +178,7 @@ class AdminDashboard extends StatelessWidget {
               ),
 
               const SizedBox(height: 28),
-              Center(
+              const Center(
                 child: Text(
                   'SHIKHAR • Learn • Grow • Achieve',
                   style: TextStyle(
@@ -212,7 +220,9 @@ class AdminDashboard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 11),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(15),
-        side: const BorderSide(color: Color(0xFF29372F)),
+        side: const BorderSide(
+          color: Color(0xFF29372F),
+        ),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(
@@ -236,10 +246,22 @@ class AdminDashboard extends StatelessWidget {
           color: green,
           size: 16,
         ),
-        onTap: () => _message(
-          context,
-          '$title module will be connected next.',
-        ),
+        onTap: () {
+          if (title == 'Manage Students') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    const StudentManagementScreen(),
+              ),
+            );
+          } else {
+            _message(
+              context,
+              '$title module will be connected next.',
+            );
+          }
+        },
       ),
     );
   }
@@ -269,13 +291,19 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AdminDashboard.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF29372F)),
+        border: Border.all(
+          color: const Color(0xFF29372F),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(icon, color: AdminDashboard.green, size: 27),
+          Icon(
+            icon,
+            color: AdminDashboard.green,
+            size: 27,
+          ),
           Text(
             value,
             style: const TextStyle(
