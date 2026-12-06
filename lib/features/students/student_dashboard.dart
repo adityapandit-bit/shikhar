@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../home/welcome_screen.dart';
+import 'student_library.dart';
 
 class StudentDashboard extends StatelessWidget {
   const StudentDashboard({super.key});
@@ -15,6 +16,19 @@ class StudentDashboard extends StatelessWidget {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const WelcomeScreen()),
       (route) => false,
+    );
+  }
+
+  void _openLibrary(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudentClassesScreen()),
+    );
+  }
+
+  void _comingSoon(BuildContext context, String title) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$title will be available soon.')),
     );
   }
 
@@ -71,28 +85,28 @@ class StudentDashboard extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               _dashboardCard(
-                context,
                 icon: Icons.school_outlined,
                 title: 'My Subjects',
-                subtitle: 'Browse your subjects and chapters',
+                subtitle: 'Browse your classes, subjects and chapters',
+                onTap: () => _openLibrary(context),
               ),
               _dashboardCard(
-                context,
                 icon: Icons.menu_book_outlined,
                 title: 'Learning Resources',
                 subtitle: 'Open notes, topics and PDFs',
+                onTap: () => _openLibrary(context),
               ),
               _dashboardCard(
-                context,
                 icon: Icons.assignment_outlined,
                 title: 'Tests & Assignments',
                 subtitle: 'Practice tests will be available soon',
+                onTap: () => _comingSoon(context, 'Tests & Assignments'),
               ),
               _dashboardCard(
-                context,
                 icon: Icons.insights_outlined,
                 title: 'My Progress',
                 subtitle: 'Track your learning progress',
+                onTap: () => _comingSoon(context, 'My Progress'),
               ),
               const SizedBox(height: 20),
               const Center(
@@ -111,20 +125,16 @@ class StudentDashboard extends StatelessWidget {
     );
   }
 
-  Widget _dashboardCard(
-    BuildContext context, {
+  Widget _dashboardCard({
     required IconData icon,
     required String title,
     required String subtitle,
+    required VoidCallback onTap,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GlassCard(
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$title module coming next.')),
-          );
-        },
+        onTap: onTap,
         child: Row(
           children: [
             Container(
