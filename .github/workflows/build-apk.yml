@@ -11,63 +11,99 @@ build:
 name: Analyze and Build SHIKHAR APK
 runs-on: ubuntu-latest
 
-env:  
-  GRADLE_OPTS: -Dorg.gradle.vfs.watch=false  
+env:
+  GRADLE_OPTS: -Dorg.gradle.vfs.watch=false
 
-steps:  
-  - name: Checkout repository  
-    uses: actions/checkout@v4  
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-  - name: Setup Flutter  
-    uses: subosito/flutter-action@v2  
-    with:  
-      channel: stable  
+  - name: Setup Flutter
+    uses: subosito/flutter-action@v2
+    with:
+      channel: stable
 
-  - name: Generate Android project  
-    run: flutter create --platforms=android --org com.shikhar --project-name shikhar .  
+  - name: Generate Android project
+    run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
 
-  - name: Ensure Android Internet Permission  
-    run: |  
-      python3 - <<'PY'  
-      from pathlib import Path  
-      import re  
+  - name: Set Android Compile SDK 36
+    run: |
+      python3 - <<'PY'
+      from pathlib import Path
+      import re
 
-      path = Path("android/app/src/main/AndroidManifest.xml")  
-      content = path.read_text()  
+      candidates = [
+          Path("android/app/build.gradle.kts"),
+          Path("android/app/build.gradle")
+      ]
 
-      permission = 'android.permission.INTERNET'  
+      path = next((p for p in candidates if p.exists()), None)
 
-      if permission not in content:  
-          content = re.sub(  
-              r'(<manifest\b[^>]*>)',  
-              r'\1\n    <uses-permission android:name="android.permission.INTERNET"/>',  
-              content,  
-              count=1,  
-              flags=re.DOTALL  
-          )  
-          path.write_text(content)  
+      if path is None:
+          raise SystemExit("Android Gradle file not found")
 
-      assert permission in path.read_text()  
-      print("Internet permission verified!")  
-      PY  
+      content = path.read_text()
 
-  - name: Remove generated template tests  
-    run: rm -rf test  
+      pattern = r'compileSdk(?:Version)?\s*(?:=\s*)?(?:flutter\.compileSdkVersion|\d+)'
 
-  - name: Install dependencies  
-    run: flutter pub get  
+      updated, count = re.subn(
+          pattern,
+          'compileSdk = 36',
+          content,
+          count=1
+      )
 
-  - name: Analyze Flutter code  
-    run: flutter analyze --no-fatal-infos --no-fatal-warnings  
+      if count == 0:
+          raise SystemExit("Could not find compileSdk setting")
 
-  - name: Build release APK  
-    run: |  
-      flutter build apk --release \  
-        --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \  
-        --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"  
+      path.write_text(updated)
+      print("compileSdk successfully set to 36")
+      PY
 
-  - name: Upload APK  
-    uses: actions/upload-artifact@v4  
-    with:  
-      name: SHIKHAR-APK  
+  - name: Verify Android Compile SDK
+    run: grep -n "compileSdk" android/app/build.gradle*
+
+  - name: Ensure Android Internet Permission
+    run: |
+      python3 - <<'PY'
+      from pathlib import Path
+      import re
+
+      path = Path("android/app/src/main/AndroidManifest.xml")
+      content = path.read_text()
+      permission = 'android.permission.INTERNET'
+
+      if permission not in content:
+          content = re.sub(
+              r'(<manifest\b[^>]*>)',
+              r'\1\n    <uses-permission android:name="android.permission.INTERNET"/>',
+              content,
+              count=1,
+              flags=re.DOTALL
+          )
+          path.write_text(content)
+
+      assert permission in path.read_text()
+      print("Internet permission verified!")
+      PY
+
+  - name: Remove generated template tests
+    run: rm -rf test
+
+  - name: Install dependencies
+    run: flutter pub get
+
+  - name: Analyze Flutter code
+    run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+  - name: Build release APK
+    run: |
+      flutter build apk --release \
+        --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+        --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: SHIKHAR-APK
       path: build/app/outputs/flutter-apk/app-release.apk
