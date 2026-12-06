@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../students/student_management.dart';
 import 'chapter_management.dart';
 import 'topic_management.dart';
+import 'resource_management.dart';
 
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
@@ -279,6 +280,13 @@ class AdminDashboard extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (_) => const TopicManagementScreen(),
+              ),
+            );
+          } else if (title == 'Manage Content') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ResourceManagementScreen(),
               ),
             );
           } else {
