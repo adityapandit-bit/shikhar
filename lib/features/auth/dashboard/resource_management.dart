@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:file_picker/file_picker.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class ResourceManagementScreen extends StatefulWidget {
   const ResourceManagementScreen({super.key});
@@ -14,10 +15,6 @@ class ResourceManagementScreen extends StatefulWidget {
 class _ResourceManagementScreenState
     extends State<ResourceManagementScreen> {
   final supabase = Supabase.instance.client;
-
-  static const Color background = Color(0xFF090D0B);
-  static const Color surface = Color(0xFF151C18);
-  static const Color green = Color(0xFF35E879);
 
   final titleController = TextEditingController();
   final descriptionController = TextEditingController();
@@ -129,17 +126,12 @@ class _ResourceManagementScreenState
 
     try {
       final file = selectedFile!;
-      final safeName = file.name.replaceAll(
-        RegExp(r'[^a-zA-Z0-9._-]'),
-        '_',
-      );
+      final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
 
       final filePath =
           '$selectedChapterId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
-      await supabase.storage
-          .from('learning-resources')
-          .uploadBinary(
+      await supabase.storage.from('learning-resources').uploadBinary(
             filePath,
             file.bytes!,
             fileOptions: const FileOptions(
@@ -189,9 +181,7 @@ class _ResourceManagementScreenState
 
       await loadResources();
 
-      showMessage(
-        newStatus ? 'Resource published!' : 'Resource unpublished!',
-      );
+      showMessage(newStatus ? 'Resource published!' : 'Resource unpublished!');
     } catch (e) {
       showMessage('Update failed: $e');
     }
@@ -201,14 +191,17 @@ class _ResourceManagementScreenState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: surface,
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         title: const Text(
           'Delete Resource?',
           style: TextStyle(color: Colors.white),
         ),
         content: const Text(
           'Ye PDF permanently delete ho jayegi.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -219,7 +212,7 @@ class _ResourceManagementScreenState
             onPressed: () => Navigator.pop(context, true),
             child: const Text(
               'Delete',
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(color: AppColors.danger),
             ),
           ),
         ],
@@ -250,286 +243,260 @@ class _ResourceManagementScreenState
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: surface,
-      ),
+      SnackBar(content: Text(message)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: background,
-        foregroundColor: Colors.white,
         title: const Text(
           'Resource Management',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: loading
-          ? const Center(
-              child: CircularProgressIndicator(color: green),
-            )
-          : RefreshIndicator(
-              color: green,
-              onRefresh: loadChapters,
-              child: ListView(
-                padding: const EdgeInsets.all(18),
-                children: [
-                  const Text(
-                    'UPLOAD STUDY MATERIAL',
-                    style: TextStyle(
-                      color: green,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  if (chapters.isEmpty)
+      body: AppBackground(
+        child: loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.cyan),
+              )
+            : RefreshIndicator(
+                color: AppColors.cyan,
+                onRefresh: loadChapters,
+                child: ListView(
+                  padding: const EdgeInsets.all(18),
+                  children: [
                     const Text(
-                      'Pehle Chapter Management mein chapter banao.',
-                      style: TextStyle(color: Colors.white70),
-                    )
-                  else ...[
-                    DropdownButtonFormField<String>(
-                      value: selectedChapterId,
-                      dropdownColor: surface,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: inputDecoration('Select Chapter'),
-                      items: chapters.map((chapter) {
-                        return DropdownMenuItem<String>(
-                          value: chapter['id'].toString(),
-                          child: Text(chapter['title'].toString()),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          selectedChapterId = value;
-                        });
-                        loadResources();
-                      },
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    TextField(
-                      controller: titleController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: inputDecoration('Resource Title'),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    TextField(
-                      controller: descriptionController,
-                      style: const TextStyle(color: Colors.white),
-                      maxLines: 3,
-                      decoration: inputDecoration('Description'),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    DropdownButtonFormField<String>(
-                      value: resourceType,
-                      dropdownColor: surface,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: inputDecoration('Resource Type'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'pdf',
-                          child: Text('PDF'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'notes',
-                          child: Text('Notes'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'worksheet',
-                          child: Text('Worksheet'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'book',
-                          child: Text('Book'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'other',
-                          child: Text('Other'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => resourceType = value);
-                        }
-                      },
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    OutlinedButton.icon(
-                      onPressed: pickPdf,
-                      icon: const Icon(Icons.picture_as_pdf),
-                      label: Text(
-                        selectedFile == null
-                            ? 'Choose PDF from Tablet'
-                            : selectedFile!.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: green,
-                        side: const BorderSide(color: green),
-                        padding: const EdgeInsets.all(16),
+                      'UPLOAD STUDY MATERIAL',
+                      style: TextStyle(
+                        color: AppColors.cyan,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
                       ),
                     ),
-
-                    const SizedBox(height: 18),
-
-                    SizedBox(
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: uploading ? null : uploadResource,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: green,
-                          foregroundColor: Colors.black,
-                        ),
-                        child: uploading
-                            ? const CircularProgressIndicator(
-                                color: Colors.black,
-                              )
-                            : const Text(
-                                'UPLOAD RESOURCE',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-
-                  const SizedBox(height: 35),
-
-                  const Text(
-                    'UPLOADED RESOURCES',
-                    style: TextStyle(
-                      color: green,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-
-                  const SizedBox(height: 14),
-
-                  if (resources.isEmpty)
-                    const Text(
-                      'Abhi koi resource upload nahi hua.',
-                      style: TextStyle(color: Colors.white54),
-                    ),
-
-                  ...resources.map((resource) {
-                    final published =
-                        resource['is_published'] == true;
-
-                    return Card(
-                      color: surface,
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
+                    const SizedBox(height: 16),
+                    if (chapters.isEmpty)
+                      const Text(
+                        'Pehle Chapter Management mein chapter banao.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      )
+                    else
+                      GlassCard(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.picture_as_pdf,
-                                  color: green,
-                                  size: 28,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    resource['title'] ?? 'Untitled',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            DropdownButtonFormField<String>(
+                              value: selectedChapterId,
+                              dropdownColor: AppColors.surfaceLight,
+                              style: const TextStyle(color: Colors.white),
+                              decoration: const InputDecoration(
+                                labelText: 'Select Chapter',
+                              ),
+                              items: chapters.map((chapter) {
+                                return DropdownMenuItem<String>(
+                                  value: chapter['id'].toString(),
+                                  child: Text(chapter['title'].toString()),
+                                );
+                              }).toList(),
+                              onChanged: (value) {
+                                setState(() {
+                                  selectedChapterId = value;
+                                });
+                                loadResources();
+                              },
                             ),
-
-                            const SizedBox(height: 8),
-
-                            Text(
-                              resource['description'] ?? '',
-                              style: const TextStyle(
-                                color: Colors.white60,
+                            const SizedBox(height: 14),
+                            TextField(
+                              controller: titleController,
+                              style: const TextStyle(color: Colors.white),
+                              decoration: const InputDecoration(
+                                labelText: 'Resource Title',
                               ),
                             ),
-
-                            const SizedBox(height: 12),
-
-                            Row(
-                              children: [
-                                Text(
-                                  published ? 'Published' : 'Draft',
-                                  style: TextStyle(
-                                    color: published
-                                        ? green
-                                        : Colors.orangeAccent,
-                                  ),
+                            const SizedBox(height: 14),
+                            TextField(
+                              controller: descriptionController,
+                              style: const TextStyle(color: Colors.white),
+                              maxLines: 3,
+                              decoration: const InputDecoration(
+                                labelText: 'Description',
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            DropdownButtonFormField<String>(
+                              value: resourceType,
+                              dropdownColor: AppColors.surfaceLight,
+                              style: const TextStyle(color: Colors.white),
+                              decoration: const InputDecoration(
+                                labelText: 'Resource Type',
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'pdf',
+                                  child: Text('PDF'),
                                 ),
-                                const Spacer(),
-                                IconButton(
-                                  tooltip: published
-                                      ? 'Unpublish'
-                                      : 'Publish',
-                                  onPressed: () =>
-                                      togglePublish(resource),
-                                  icon: Icon(
-                                    published
-                                        ? Icons.visibility
-                                        : Icons.visibility_off,
-                                    color: green,
-                                  ),
+                                DropdownMenuItem(
+                                  value: 'notes',
+                                  child: Text('Notes'),
                                 ),
-                                IconButton(
-                                  tooltip: 'Delete',
-                                  onPressed: () =>
-                                      deleteResource(resource),
-                                  icon: const Icon(
-                                    Icons.delete_outline,
-                                    color: Colors.redAccent,
-                                  ),
+                                DropdownMenuItem(
+                                  value: 'worksheet',
+                                  child: Text('Worksheet'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'book',
+                                  child: Text('Book'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'other',
+                                  child: Text('Other'),
                                 ),
                               ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setState(() => resourceType = value);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 18),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: pickPdf,
+                                icon: const Icon(Icons.picture_as_pdf),
+                                label: Text(
+                                  selectedFile == null
+                                      ? 'Choose PDF from Device'
+                                      : selectedFile!.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.cyan,
+                                  side: BorderSide(
+                                    color: AppColors.cyan
+                                        .withValues(alpha: 0.6),
+                                  ),
+                                  padding: const EdgeInsets.all(16),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            GradientButton(
+                              label: 'UPLOAD RESOURCE',
+                              isLoading: uploading,
+                              onPressed: uploading ? null : uploadResource,
                             ),
                           ],
                         ),
                       ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-    );
-  }
+                    const SizedBox(height: 32),
+                    const Text(
+                      'UPLOADED RESOURCES',
+                      style: TextStyle(
+                        color: AppColors.cyan,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    if (resources.isEmpty)
+                      const Text(
+                        'Abhi koi resource upload nahi hua.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ...resources.map((resource) {
+                      final published = resource['is_published'] == true;
 
-  InputDecoration inputDecoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white60),
-      filled: true,
-      fillColor: surface,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: GlassCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    height: 44,
+                                    width: 44,
+                                    decoration: BoxDecoration(
+                                      gradient: AppGradients.primary,
+                                      borderRadius:
+                                          BorderRadius.circular(13),
+                                    ),
+                                    child: const Icon(
+                                      Icons.picture_as_pdf,
+                                      color: Colors.white,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      resource['title'] ?? 'Untitled',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                resource['description'] ?? '',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Text(
+                                    published ? 'Published' : 'Draft',
+                                    style: TextStyle(
+                                      color: published
+                                          ? AppColors.success
+                                          : Colors.orangeAccent,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  IconButton(
+                                    tooltip: published
+                                        ? 'Unpublish'
+                                        : 'Publish',
+                                    onPressed: () => togglePublish(resource),
+                                    icon: Icon(
+                                      published
+                                          ? Icons.visibility
+                                          : Icons.visibility_off,
+                                      color: AppColors.cyan,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete',
+                                    onPressed: () => deleteResource(resource),
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: AppColors.danger,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
       ),
     );
   }
