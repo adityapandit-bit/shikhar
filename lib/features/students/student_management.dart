@@ -331,4 +331,65 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           children: [
             Container(
               height: 46,
-              width
+              width: 46,
+              decoration: BoxDecoration(
+                gradient: AppGradients.primary,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Center(
+                child: Text(
+                  initial,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name.isEmpty ? 'Unnamed' : name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    details.isEmpty
+                        ? (student['email']?.toString() ?? '')
+                        : details,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              onPressed: () => showStudentForm(student: student),
+              icon: const Icon(
+                Icons.edit_outlined,
+                color: AppColors.cyan,
+              ),
+            ),
+            IconButton(
+              onPressed: () => deleteStudent(student),
+              icon: const Icon(
+                Icons.delete_outline,
+                color: AppColors.danger,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
