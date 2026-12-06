@@ -1,109 +1,122 @@
-name: SHIKHAR Android APK
+name: Build SHIKHAR APK
 
 on:
-workflow_dispatch:
-push:
-branches:
-- main
+  workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
-build:
-name: Analyze and Build SHIKHAR APK
-runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
 
-env:
-  GRADLE_OPTS: -Dorg.gradle.vfs.watch=false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-  - name: Setup Flutter
-    uses: subosito/flutter-action@v2
-    with:
-      channel: stable
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
 
-  - name: Generate Android project
-    run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
+      - name: Generate Android project
+        run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
 
-  - name: Set Android Compile SDK 36
-    run: |
-      python3 - <<'PY'
-      from pathlib import Path
-      import re
+      - name: Force compileSdk 36 in app module
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
 
-      candidates = [
-          Path("android/app/build.gradle.kts"),
-          Path("android/app/build.gradle")
-      ]
+          kts_path = Path("android/app/build.gradle.kts")
+          groovy_path = Path("android/app/build.gradle")
 
-      path = next((p for p in candidates if p.exists()), None)
+          if kts_path.exists():
+              path = kts_path
+              replacement = "compileSdk = 36"
+          elif groovy_path.exists():
+              path = groovy_path
+              replacement = "compileSdk 36"
+          else:
+              sys.exit("ERROR: android/app ki Gradle file nahi mili")
 
-      if path is None:
-          raise SystemExit("Android Gradle file not found")
+          text = path.read_text()
 
-      content = path.read_text()
-
-      pattern = r'compileSdk(?:Version)?\s*(?:=\s*)?(?:flutter\.compileSdkVersion|\d+)'
-
-      updated, count = re.subn(
-          pattern,
-          'compileSdk = 36',
-          content,
-          count=1
-      )
-
-      if count == 0:
-          raise SystemExit("Could not find compileSdk setting")
-
-      path.write_text(updated)
-      print("compileSdk successfully set to 36")
-      PY
-
-  - name: Verify Android Compile SDK
-    run: grep -n "compileSdk" android/app/build.gradle*
-
-  - name: Ensure Android Internet Permission
-    run: |
-      python3 - <<'PY'
-      from pathlib import Path
-      import re
-
-      path = Path("android/app/src/main/AndroidManifest.xml")
-      content = path.read_text()
-      permission = 'android.permission.INTERNET'
-
-      if permission not in content:
-          content = re.sub(
-              r'(<manifest\b[^>]*>)',
-              r'\1\n    <uses-permission android:name="android.permission.INTERNET"/>',
-              content,
-              count=1,
-              flags=re.DOTALL
+          new_text, count = re.subn(
+              r"^(\s*)compileSdk(?:Version)?\b.*$",
+              lambda m: m.group(1) + replacement,
+              text,
+              flags=re.MULTILINE,
           )
-          path.write_text(content)
 
-      assert permission in path.read_text()
-      print("Internet permission verified!")
-      PY
+          if count == 0:
+              sys.exit("ERROR: compileSdk line nahi mili")
 
-  - name: Remove generated template tests
-    run: rm -rf test
+          path.write_text(new_text)
+          print(f"Updated {count} compileSdk line(s) in {path}")
+          PY
 
-  - name: Install dependencies
-    run: flutter pub get
+      - name: Verify compileSdk
+        run: grep -n "compileSdk" android/app/build.gradle*
 
-  - name: Analyze Flutter code
-    run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Add Internet permission
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
 
-  - name: Build release APK
-    run: |
-      flutter build apk --release \
-        --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
-        --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          permission = '<uses-permission android:name="android.permission.INTERNET"/>'
 
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: SHIKHAR-APK
-      path: build/app/outputs/flutter-apk/app-release.apk
+          if permission in text:
+              print("Internet permission already present")
+          else:
+              text, count = re.subn(
+                  r"(<application\b)",
+                  permission + r"\n    \1",
+                  text,
+                  count=1,
+              )
+              if count == 0:
+                  sys.exit("ERROR: <application> tag nahi mila manifest me")
+              manifest.write_text(text)
+              print("Internet permission added")
+          PY
+
+      - name: Verify Internet permission in source manifest
+        run: |
+          grep -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml || (echo "ERROR: INTERNET permission missing in source manifest" && exit 1)
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Build release APK
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
+
+      - name: Verify Internet permission in merged manifest
+        run: |
+          FILE=$(find android/app/build build/app/intermediates -path "*merged_manifest*release*" -name "AndroidManifest.xml" 2>/dev/null | head -n 1)
+          echo "Merged manifest: $FILE"
+          grep -q "android.permission.INTERNET" "$FILE" || (echo "ERROR: INTERNET missing in release APK manifest" && exit 1)
+          echo "INTERNET permission confirmed in release build"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHIKHAR-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
