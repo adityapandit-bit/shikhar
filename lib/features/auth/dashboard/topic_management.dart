@@ -1,6 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class TopicManagementScreen extends StatefulWidget {
   const TopicManagementScreen({super.key});
@@ -10,13 +11,8 @@ class TopicManagementScreen extends StatefulWidget {
       _TopicManagementScreenState();
 }
 
-class _TopicManagementScreenState
-    extends State<TopicManagementScreen> {
+class _TopicManagementScreenState extends State<TopicManagementScreen> {
   final supabase = Supabase.instance.client;
-
-  static const bg = Color(0xFF090D0B);
-  static const surface = Color(0xFF151C18);
-  static const green = Color(0xFF35E879);
 
   bool loading = true;
   bool saving = false;
@@ -93,17 +89,18 @@ class _TopicManagementScreenState
     final titleController = TextEditingController(
       text: topic?['title']?.toString() ?? '',
     );
-
     final contentController = TextEditingController(
       text: topic?['content']?.toString() ?? '',
     );
-
     final isEditing = topic != null;
 
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: surface,
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         title: Text(
           isEditing ? 'Edit Topic' : 'Create Topic',
           style: const TextStyle(color: Colors.white),
@@ -115,10 +112,7 @@ class _TopicManagementScreenState
               TextField(
                 controller: titleController,
                 style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Topic Title',
-                  labelStyle: TextStyle(color: green),
-                ),
+                decoration: const InputDecoration(labelText: 'Topic Title'),
               ),
               const SizedBox(height: 15),
               TextField(
@@ -128,9 +122,7 @@ class _TopicManagementScreenState
                 decoration: const InputDecoration(
                   labelText: 'Topic Content',
                   alignLabelWithHint: true,
-                  labelStyle: TextStyle(color: green),
                   hintText: 'Write topic notes or explanation...',
-                  hintStyle: TextStyle(color: Colors.white38),
                 ),
               ),
             ],
@@ -162,11 +154,7 @@ class _TopicManagementScreenState
 
     if (result != true || title.isEmpty) return;
 
-    await saveTopic(
-      title: title,
-      content: content,
-      topic: topic,
-    );
+    await saveTopic(title: title, content: content, topic: topic);
   }
 
   Future<void> saveTopic({
@@ -192,10 +180,7 @@ class _TopicManagementScreenState
       } else {
         await supabase
             .from('learning_topics')
-            .update({
-              'title': title,
-              'content': content,
-            })
+            .update({'title': title, 'content': content})
             .eq('id', topic['id']);
 
         message('Topic updated successfully');
@@ -213,9 +198,7 @@ class _TopicManagementScreenState
     try {
       await supabase
           .from('learning_topics')
-          .update({
-            'is_published': !(topic['is_published'] == true),
-          })
+          .update({'is_published': !(topic['is_published'] == true)})
           .eq('id', topic['id']);
 
       message('Topic status updated');
@@ -229,14 +212,17 @@ class _TopicManagementScreenState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: surface,
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         title: const Text(
           'Delete Topic?',
           style: TextStyle(color: Colors.white),
         ),
         content: const Text(
           'Are you sure you want to delete this topic?',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -247,7 +233,7 @@ class _TopicManagementScreenState
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text(
               'Delete',
-              style: TextStyle(color: Colors.redAccent),
+              style: TextStyle(color: AppColors.danger),
             ),
           ),
         ],
@@ -257,11 +243,7 @@ class _TopicManagementScreenState
     if (confirm != true) return;
 
     try {
-      await supabase
-          .from('learning_topics')
-          .delete()
-          .eq('id', topic['id']);
-
+      await supabase.from('learning_topics').delete().eq('id', topic['id']);
       message('Topic deleted');
       await loadTopics();
     } catch (e) {
@@ -272,207 +254,188 @@ class _TopicManagementScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: bg,
-        foregroundColor: Colors.white,
         title: const Text(
           'TOPIC MANAGEMENT',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
-          IconButton(
-            onPressed: loadChapters,
-            icon: const Icon(Icons.refresh),
-          ),
+          IconButton(onPressed: loadChapters, icon: const Icon(Icons.refresh)),
         ],
       ),
-      body: loading
-          ? const Center(
-              child: CircularProgressIndicator(color: green),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(18),
-              children: [
-                const Text(
-                  'Build your lessons',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                const Text(
-                  'Add detailed topics inside each chapter.',
-                  style: TextStyle(color: Colors.white60),
-                ),
-                const SizedBox(height: 25),
-
-                const Text(
-                  'SELECT CHAPTER',
-                  style: TextStyle(
-                    color: green,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(
-                      color: const Color(0xFF29372F),
+      body: AppBackground(
+        child: loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.cyan),
+              )
+            : ListView(
+                padding: const EdgeInsets.all(18),
+                children: [
+                  const Text(
+                    'Build your lessons',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: selectedChapterId,
-                      isExpanded: true,
-                      hint: const Text(
-                        'Choose a chapter',
-                        style: TextStyle(color: Colors.white54),
+                  const SizedBox(height: 7),
+                  const Text(
+                    'Add detailed topics inside each chapter.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 25),
+                  const Text(
+                    'SELECT CHAPTER',
+                    style: TextStyle(
+                      color: AppColors.cyan,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GlassCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 2,
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: selectedChapterId,
+                        isExpanded: true,
+                        hint: const Text(
+                          'Choose a chapter',
+                          style: TextStyle(color: AppColors.textMuted),
+                        ),
+                        dropdownColor: AppColors.surfaceLight,
+                        style: const TextStyle(color: Colors.white),
+                        items: chapters.map((chapter) {
+                          return DropdownMenuItem<String>(
+                            value: chapter['id'].toString(),
+                            child: Text(chapter['title'].toString()),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            selectedChapterId = value;
+                            topics = [];
+                          });
+                          loadTopics();
+                        },
                       ),
-                      dropdownColor: surface,
-                      style: const TextStyle(color: Colors.white),
-                      items: chapters.map((chapter) {
-                        return DropdownMenuItem<String>(
-                          value: chapter['id'].toString(),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  if (selectedChapterId != null) ...[
+                    Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            chapter['title'].toString(),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          selectedChapterId = value;
-                          topics = [];
-                        });
-                        loadTopics();
-                      },
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 22),
-
-                if (selectedChapterId != null) ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'TOPICS (${topics.length})',
-                          style: const TextStyle(
-                            color: green,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: saving ? null : () => showTopicDialog(),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add Topic'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 15),
-
-                  if (topics.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(25),
-                      child: Text(
-                        'No topics yet. Add your first topic.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white54),
-                      ),
-                    ),
-
-                  ...topics.map((topic) {
-                    final published = topic['is_published'] == true;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFF29372F),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            topic['title']?.toString() ?? 'Untitled',
+                            'TOPICS (${topics.length})',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.cyan,
                               fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                              letterSpacing: 1.2,
                             ),
                           ),
-                          const SizedBox(height: 7),
-                          Text(
-                            topic['content']?.toString() ?? '',
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white60,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: saving ? null : () => showTopicDialog(),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Add Topic'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 15),
+                    if (topics.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(25),
+                        child: Text(
+                          'No topics yet. Add your first topic.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ),
+                    ...topics.map((topic) {
+                      final published = topic['is_published'] == true;
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: GlassCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                published ? 'Published' : 'Draft',
-                                style: TextStyle(
-                                  color: published ? green : Colors.orange,
+                                topic['title']?.toString() ?? 'Untitled',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
                                 ),
                               ),
-                              const Spacer(),
-                              IconButton(
-                                onPressed: () => showTopicDialog(
-                                  topic: topic,
-                                ),
-                                icon: const Icon(
-                                  Icons.edit_outlined,
-                                  color: green,
-                                ),
-                              ),
-                              IconButton(
-                                onPressed: () => deleteTopic(topic),
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: Colors.redAccent,
+                              const SizedBox(height: 7),
+                              Text(
+                                topic['content']?.toString() ?? '',
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
                                 ),
                               ),
-                              TextButton(
-                                onPressed: () => togglePublish(topic),
-                                child: Text(
-                                  published ? 'Unpublish' : 'Publish',
-                                  style: const TextStyle(color: green),
-                                ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Text(
+                                    published ? 'Published' : 'Draft',
+                                    style: TextStyle(
+                                      color: published
+                                          ? AppColors.success
+                                          : Colors.orange,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  IconButton(
+                                    onPressed: () =>
+                                        showTopicDialog(topic: topic),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      color: AppColors.cyan,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: () => deleteTopic(topic),
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: AppColors.danger,
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => togglePublish(topic),
+                                    child: Text(
+                                      published ? 'Unpublish' : 'Publish',
+                                      style: const TextStyle(
+                                        color: AppColors.cyan,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
+                        ),
+                      );
+                    }),
+                  ] else
+                    const Padding(
+                      padding: EdgeInsets.all(20),
+                      child: Text(
+                        'Select a chapter to manage its topics.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: AppColors.textSecondary),
                       ),
-                    );
-                  }),
-                ] else
-                  const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                      'Select a chapter to manage its topics.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white54),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }
