@@ -28,6 +28,9 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
 
+      - name: Remove default test file
+        run: rm -rf test
+
       - name: Force compileSdk 36 in app module
         run: |
           python3 - <<'PY'
