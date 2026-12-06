@@ -1,4 +1,3 @@
-
 name: shikhar
 description: Complete school learning platform for students, parents and teachers.
 publish_to: none
@@ -14,6 +13,7 @@ dependencies:
   flutter_riverpod: ^2.5.1
   go_router: ^14.2.0
   file_picker: ^10.3.4
+  url_launcher: ^6.3.0
 
 dev_dependencies:
   flutter_test:
