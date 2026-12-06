@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../students/student_management.dart';
 import 'chapter_management.dart';
 import 'topic_management.dart';
-import 'resource_management.dart';
+import '../../dashboard/resource_management.dart';
 
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
