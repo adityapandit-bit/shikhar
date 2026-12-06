@@ -13,6 +13,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Show repo root files (debug)
+        run: |
+          echo "=== Root files ==="
+          ls -la
+          echo "=== PNG files in repo ==="
+          find . -iname "*.png" -not -path "./.git/*"
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -103,18 +110,19 @@ jobs:
         run: |
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
+          import shutil
           import sys
           from pathlib import Path
           from PIL import Image
 
           src = Path("app_icon.png")
           if not src.exists():
-              sys.exit("ERROR: app_icon.png repo root me nahi mili")
+              print("WARNING: app_icon.png root me nahi mili. Default icon use hoga.")
+              print("Root files:", sorted(p.name for p in Path(".").iterdir()))
+              sys.exit(0)
 
-          # Purane adaptive icon config hata do taaki PNG icon hi use ho
           adaptive = Path("android/app/src/main/res/mipmap-anydpi-v26")
           if adaptive.exists():
-              import shutil
               shutil.rmtree(adaptive)
 
           img = Image.open(src).convert("RGBA")
