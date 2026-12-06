@@ -99,6 +99,39 @@ jobs:
         run: |
           grep -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml || (echo "ERROR: INTERNET permission missing in source manifest" && exit 1)
 
+      - name: Set custom app icon
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          from PIL import Image
+
+          src = Path("app_icon.png")
+          if not src.exists():
+              sys.exit("ERROR: app_icon.png repo root me nahi mili")
+
+          # Purane adaptive icon config hata do taaki PNG icon hi use ho
+          adaptive = Path("android/app/src/main/res/mipmap-anydpi-v26")
+          if adaptive.exists():
+              import shutil
+              shutil.rmtree(adaptive)
+
+          img = Image.open(src).convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, size in sizes.items():
+              out = Path(f"android/app/src/main/res/{folder}/ic_launcher.png")
+              out.parent.mkdir(parents=True, exist_ok=True)
+              img.resize((size, size), Image.LANCZOS).save(out)
+              print(f"Icon written: {out} ({size}px)")
+          PY
+
       - name: Flutter pub get
         run: flutter pub get
 
