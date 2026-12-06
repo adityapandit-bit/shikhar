@@ -155,6 +155,12 @@ class AdminDashboard extends StatelessWidget {
               ),
               _menuCard(
                 context,
+                'Manage Topics',
+                'Add lessons and topic content',
+                Icons.topic_outlined,
+              ),
+              _menuCard(
+                context,
                 'Manage Classes',
                 'Organise classes and batches',
                 Icons.class_outlined,
@@ -266,6 +272,13 @@ class AdminDashboard extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (_) => const ChapterManagementScreen(),
+              ),
+            );
+          } else if (title == 'Manage Topics') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const TopicManagementScreen(),
               ),
             );
           } else {
