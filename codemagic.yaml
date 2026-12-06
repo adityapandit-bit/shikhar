@@ -1,0 +1,59 @@
+workflows:
+  shikhar-android:
+    name: SHIKHAR Android
+    instance_type: linux_x2
+    max_build_duration: 30
+    environment:
+      groups:
+        - supabase
+      flutter: stable
+      java: 17
+    scripts:
+      - name: Generate Android project
+        script: |
+          flutter create --platforms=android --org com.shikhar --project-name shikhar .
+          rm -rf test
+
+      - name: Set compileSdk 36
+        script: |
+          for f in android/app/build.gradle*; do
+            sed -i -E 's/^([[:space:]]*)compileSdk(Version)?\b.*$/\1compileSdk = 36/' "$f"
+          done
+          grep -n "compileSdk" android/app/build.gradle*
+
+      - name: Add Internet permission
+        script: |
+          M=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "android.permission.INTERNET" "$M"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$M"
+          fi
+          grep -n "INTERNET" "$M"
+
+      - name: Set app icon
+        script: |
+          if [ -f app_icon.png ]; then
+            pip3 install --quiet pillow
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            python3 -c "
+          from PIL import Image
+          img = Image.open('app_icon.png').convert('RGBA')
+          sizes = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+          for k, s in sizes.items():
+              img.resize((s, s), Image.LANCZOS).save(f'android/app/src/main/res/mipmap-{k}/ic_launcher.png')
+          print('Icon updated')
+          "
+          else
+            echo "app_icon.png nahi mili, default icon use hoga"
+          fi
+
+      - name: Flutter pub get
+        script: flutter pub get
+
+      - name: Build release APK
+        script: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+
+    artifacts:
+      - build/app/outputs/flutter-apk/*.apk
