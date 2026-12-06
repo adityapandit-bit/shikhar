@@ -24,6 +24,31 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
 
+      - name: Ensure Android Internet Permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          content = path.read_text()
+
+          permission = 'android.permission.INTERNET'
+
+          if permission not in content:
+              content = re.sub(
+                  r'(<manifest\b[^>]*>)',
+                  r'\1\n    <uses-permission android:name="android.permission.INTERNET"/>',
+                  content,
+                  count=1,
+                  flags=re.DOTALL
+              )
+              path.write_text(content)
+
+          assert permission in path.read_text()
+          print("Internet permission verified!")
+          PY
+
       - name: Remove generated template tests
         run: rm -rf test
 
@@ -49,6 +74,31 @@ jobs:
 
       - name: Generate Android project
         run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
+
+      - name: Ensure Android Internet Permission
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          content = path.read_text()
+
+          permission = 'android.permission.INTERNET'
+
+          if permission not in content:
+              content = re.sub(
+                  r'(<manifest\b[^>]*>)',
+                  r'\1\n    <uses-permission android:name="android.permission.INTERNET"/>',
+                  content,
+                  count=1,
+                  flags=re.DOTALL
+              )
+              path.write_text(content)
+
+          assert permission in path.read_text()
+          print("Internet permission verified!")
+          PY
 
       - name: Remove generated template tests
         run: rm -rf test
