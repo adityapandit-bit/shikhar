@@ -1,6 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/theme/app_theme.dart';
 
 class StudentManagementScreen extends StatefulWidget {
   const StudentManagementScreen({super.key});
@@ -10,16 +11,13 @@ class StudentManagementScreen extends StatefulWidget {
       _StudentManagementScreenState();
 }
 
-class _StudentManagementScreenState
-    extends State<StudentManagementScreen> {
+class _StudentManagementScreenState extends State<StudentManagementScreen> {
   final supabase = Supabase.instance.client;
   final searchController = TextEditingController();
 
-  List<Map<String, dynamic>> students = [];
   bool loading = true;
-
-  static const green = Color(0xFF35E879);
-  static const background = Color(0xFF090B0A);
+  List<Map<String, dynamic>> students = [];
+  String query = '';
 
   @override
   void initState() {
@@ -34,200 +32,189 @@ class _StudentManagementScreenState
   }
 
   Future<void> loadStudents() async {
+    setState(() => loading = true);
+
     try {
-      final result = await supabase
+      final data = await supabase
           .from('students')
           .select()
           .order('created_at', ascending: false);
 
       if (!mounted) return;
+
       setState(() {
-        students = List<Map<String, dynamic>>.from(result);
+        students = List<Map<String, dynamic>>.from(data);
         loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() => loading = false);
-      showMessage('Could not load students: $e');
+      message('Could not load students: $e');
     }
   }
 
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+  void message(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
+  }
+
+  List<Map<String, dynamic>> get filtered {
+    if (query.trim().isEmpty) return students;
+    final q = query.trim().toLowerCase();
+    return students.where((s) {
+      final name = (s['full_name'] ?? '').toString().toLowerCase();
+      final email = (s['email'] ?? '').toString().toLowerCase();
+      return name.contains(q) || email.contains(q);
+    }).toList();
   }
 
   Future<void> showStudentForm({Map<String, dynamic>? student}) async {
-    final name = TextEditingController(
-      text: student?['full_name'] ?? '',
-    );
-    final email = TextEditingController(
-      text: student?['email'] ?? '',
-    );
-    final phone = TextEditingController(
-      text: student?['phone'] ?? '',
+    final nameController =
+        TextEditingController(text: student?['full_name']?.toString() ?? '');
+    final emailController =
+        TextEditingController(text: student?['email']?.toString() ?? '');
+    final phoneController =
+        TextEditingController(text: student?['phone']?.toString() ?? '');
+    final classController =
+        TextEditingController(text: student?['class_name']?.toString() ?? '');
+    final courseController = TextEditingController(
+      text: student?['course_type']?.toString() ?? '',
     );
 
-    String className = student?['class_name'] ?? '7';
-    String course = student?['course_type'] ?? 'School';
     final isEditing = student != null;
 
-    await showDialog(
+    final result = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        bool saving = false;
-
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: const Color(0xFF151C18),
-              title: Text(
-                isEditing ? 'Edit Student' : 'Add Student',
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+        title: Text(
+          isEditing ? 'Edit Student' : 'Add Student',
+          style: const TextStyle(color: Colors.white),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
                 style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(labelText: 'Full Name'),
               ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _field(name, 'Full Name'),
-                    const SizedBox(height: 12),
-                    _field(email, 'Email'),
-                    const SizedBox(height: 12),
-                    _field(phone, 'Phone'),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: className,
-                      dropdownColor: const Color(0xFF151C18),
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _decoration('Class'),
-                      items: ['7', '8', '9', '10', '11', '12']
-                          .map((v) => DropdownMenuItem(
-                                value: v,
-                                child: Text('Class $v'),
-                              ))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          setDialogState(() => className = v);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      value: course,
-                      dropdownColor: const Color(0xFF151C18),
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _decoration('Course'),
-                      items: ['School', 'NDA', 'SAT']
-                          .map((v) => DropdownMenuItem(
-                                value: v,
-                                child: Text(v),
-                              ))
-                          .toList(),
-                      onChanged: (v) {
-                        if (v != null) {
-                          setDialogState(() => course = v);
-                        }
-                      },
-                    ),
-                  ],
+              const SizedBox(height: 12),
+              TextField(
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(labelText: 'Email'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(labelText: 'Phone'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: classController,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Class (example: Class 10)',
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: saving
-                      ? null
-                      : () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: courseController,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Course Type (example: Board Prep)',
                 ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: green,
-                    foregroundColor: Colors.black,
-                  ),
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          if (name.text.trim().isEmpty) {
-                            showMessage('Enter student name');
-                            return;
-                          }
-
-                          setDialogState(() => saving = true);
-
-                          try {
-                            final data = {
-                              'full_name': name.text.trim(),
-                              'email': email.text.trim().isEmpty
-                                  ? null
-                                  : email.text.trim(),
-                              'phone': phone.text.trim().isEmpty
-                                  ? null
-                                  : phone.text.trim(),
-                              'class_name': className,
-                              'course_type': course,
-                            };
-
-                            if (isEditing) {
-                              await supabase
-                                  .from('students')
-                                  .update(data)
-                                  .eq('id', student['id']);
-                            } else {
-                              await supabase.from('students').insert(data);
-                            }
-
-                            if (!mounted) return;
-                            Navigator.pop(dialogContext);
-                            showMessage(
-                              isEditing
-                                  ? 'Student updated'
-                                  : 'Student added',
-                            );
-                            await loadStudents();
-                          } catch (e) {
-                            if (dialogContext.mounted) {
-                              setDialogState(() => saving = false);
-                            }
-                            showMessage('Save failed: $e');
-                          }
-                        },
-                  child: Text(saving ? 'Saving...' : 'Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (nameController.text.trim().isEmpty) return;
+              Navigator.pop(dialogContext, true);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
     );
 
-    name.dispose();
-    email.dispose();
-    phone.dispose();
+    final payload = {
+      'full_name': nameController.text.trim(),
+      'email': emailController.text.trim(),
+      'phone': phoneController.text.trim(),
+      'class_name': classController.text.trim(),
+      'course_type': courseController.text.trim(),
+    };
+
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    classController.dispose();
+    courseController.dispose();
+
+    if (result != true) return;
+
+    try {
+      if (isEditing) {
+        await supabase
+            .from('students')
+            .update(payload)
+            .eq('id', student['id']);
+        message('Student updated');
+      } else {
+        await supabase.from('students').insert(payload);
+        message('Student added');
+      }
+      await loadStudents();
+    } catch (e) {
+      message('Save failed: $e');
+    }
   }
 
   Future<void> deleteStudent(Map<String, dynamic> student) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF151C18),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         title: const Text(
-          'Delete Student?',
+          'Delete student?',
           style: TextStyle(color: Colors.white),
         ),
         content: Text(
-          'Delete ${student['full_name']}?',
-          style: const TextStyle(color: Colors.white70),
+          'This will permanently remove '
+          '${student['full_name'] ?? 'this student'}.',
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete',
-                style: TextStyle(color: Colors.redAccent)),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppColors.danger),
+            ),
           ),
         ],
       ),
@@ -236,182 +223,112 @@ class _StudentManagementScreenState
     if (confirm != true) return;
 
     try {
-      await supabase
-          .from('students')
-          .delete()
-          .eq('id', student['id']);
-
-      showMessage('Student deleted');
+      await supabase.from('students').delete().eq('id', student['id']);
+      message('Student deleted');
       await loadStudents();
     } catch (e) {
-      showMessage('Delete failed: $e');
+      message('Delete failed: $e');
     }
-  }
-
-  InputDecoration _decoration(String label) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: const TextStyle(color: Colors.white60),
-      enabledBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Colors.white24),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: green),
-        borderRadius: BorderRadius.circular(12),
-      ),
-    );
-  }
-
-  Widget _field(TextEditingController controller, String label) {
-    return TextField(
-      controller: controller,
-      style: const TextStyle(color: Colors.white),
-      decoration: _decoration(label),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final query = searchController.text.toLowerCase();
-
-    final filtered = students.where((student) {
-      final name =
-          (student['full_name'] ?? '').toString().toLowerCase();
-      final email =
-          (student['email'] ?? '').toString().toLowerCase();
-      return name.contains(query) || email.contains(query);
-    }).toList();
-
     return Scaffold(
-      backgroundColor: background,
       appBar: AppBar(
-        backgroundColor: background,
-        foregroundColor: Colors.white,
-        title: const Text('Student Management'),
+        title: const Text(
+          'STUDENT MANAGEMENT',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            onPressed: loadStudents,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: green,
-        foregroundColor: Colors.black,
         onPressed: () => showStudentForm(),
+        backgroundColor: AppColors.violet,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Add Student'),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Manage Students',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 25,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${students.length} students registered',
-              style: const TextStyle(color: Colors.white60),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              controller: searchController,
-              style: const TextStyle(color: Colors.white),
-              onChanged: (_) => setState(() {}),
-              decoration: _decoration('Search by name or email').copyWith(
-                prefixIcon:
-                    const Icon(Icons.search, color: Colors.white60),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: loading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: green),
-                    )
-                  : filtered.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'No students found',
-                            style: TextStyle(color: Colors.white60),
-                          ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: loadStudents,
-                          child: ListView.builder(
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final student = filtered[index];
-
-                              return Card(
-                                color: const Color(0xFF151C18),
-                                margin:
-                                    const EdgeInsets.only(bottom: 12),
-                                child: ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor:
-                                        green.withOpacity(0.15),
-                                    child: const Icon(
-                                      Icons.person,
-                                      color: green,
-                                    ),
-                                  ),
-                                  title: Text(
-                                    student['full_name'] ?? '',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    'Class ${student['class_name']} • '
-                                    '${student['course_type']}\n'
-                                    '${student['email'] ?? 'No email'}',
-                                    style: const TextStyle(
-                                      color: Colors.white60,
-                                    ),
-                                  ),
-                                  isThreeLine: true,
-                                  trailing: PopupMenuButton<String>(
-                                    color: const Color(0xFF202923),
-                                    onSelected: (value) {
-                                      if (value == 'edit') {
-                                        showStudentForm(
-                                            student: student);
-                                      } else if (value == 'delete') {
-                                        deleteStudent(student);
-                                      }
-                                    },
-                                    itemBuilder: (context) => [
-                                      const PopupMenuItem(
-                                        value: 'edit',
-                                        child: Text(
-                                          'Edit',
-                                          style: TextStyle(
-                                              color: Colors.white),
-                                        ),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text(
-                                          'Delete',
-                                          style: TextStyle(
-                                              color: Colors.redAccent),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
+      body: AppBackground(
+        child: loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.cyan),
+              )
+            : RefreshIndicator(
+                color: AppColors.cyan,
+                onRefresh: loadStudents,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 90),
+                  children: [
+                    Text(
+                      '${students.length} students enrolled',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GlassCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 2,
+                      ),
+                      child: TextField(
+                        controller: searchController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          hintText: 'Search by name or email',
+                          hintStyle: TextStyle(color: AppColors.textMuted),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: AppColors.cyan,
                           ),
                         ),
-            ),
-          ],
-        ),
+                        onChanged: (value) => setState(() => query = value),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    if (filtered.isEmpty)
+                      const GlassCard(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'No students found.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      )
+                    else
+                      ...filtered.map(studentCard),
+                  ],
+                ),
+              ),
       ),
     );
   }
-}
+
+  Widget studentCard(Map<String, dynamic> student) {
+    final name = (student['full_name'] ?? '').toString().trim();
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+
+    final details = [
+      student['class_name'],
+      student['course_type'],
+    ].where((e) => e != null && e.toString().trim().isNotEmpty).join(' • ');
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassCard(
+        child: Row(
+          children: [
+            Container(
+              height: 46,
+              width
