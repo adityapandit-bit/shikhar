@@ -1,7 +1,6 @@
-
 import 'package:flutter/material.dart';
 
-import '../features/home/welcome_screen.dart';
+import '../core/auth/auth_gate.dart';
 
 class ShikharApp extends StatelessWidget {
   const ShikharApp({super.key});
@@ -12,7 +11,7 @@ class ShikharApp extends StatelessWidget {
       title: 'SHIKHAR',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
-      home: const WelcomeScreen(),
+      home: const AuthGate(),
     );
   }
 }
