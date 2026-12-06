@@ -1,8 +1,9 @@
-import 'chapter_management.dart';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../students/student_management.dart';
+import 'chapter_management.dart';
 
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
@@ -78,8 +79,7 @@ class AdminDashboard extends StatelessWidget {
                   return GridView.count(
                     crossAxisCount: columns,
                     shrinkWrap: true,
-                    physics:
-                        const NeverScrollableScrollPhysics(),
+                    physics: const NeverScrollableScrollPhysics(),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                     childAspectRatio: 1.35,
@@ -145,6 +145,12 @@ class AdminDashboard extends StatelessWidget {
                 'Manage Students',
                 'Add and manage student records',
                 Icons.people_outline,
+              ),
+              _menuCard(
+                context,
+                'Manage Chapters',
+                'Create and publish chapters',
+                Icons.library_books_outlined,
               ),
               _menuCard(
                 context,
@@ -251,8 +257,14 @@ class AdminDashboard extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) =>
-                    const StudentManagementScreen(),
+                builder: (_) => const StudentManagementScreen(),
+              ),
+            );
+          } else if (title == 'Manage Chapters') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const ChapterManagementScreen(),
               ),
             );
           } else {
