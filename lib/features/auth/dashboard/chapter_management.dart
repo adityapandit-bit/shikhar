@@ -1,6 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/theme/app_theme.dart';
 
 class ChapterManagementScreen extends StatefulWidget {
   const ChapterManagementScreen({super.key});
@@ -13,10 +14,6 @@ class ChapterManagementScreen extends StatefulWidget {
 class _ChapterManagementScreenState
     extends State<ChapterManagementScreen> {
   final supabase = Supabase.instance.client;
-
-  static const bg = Color(0xFF090D0B);
-  static const surface = Color(0xFF151C18);
-  static const green = Color(0xFF35E879);
 
   bool loading = true;
   List<Map<String, dynamic>> classes = [];
@@ -36,10 +33,8 @@ class _ChapterManagementScreenState
     setState(() => loading = true);
 
     try {
-      final classData = await supabase
-          .from('learning_classes')
-          .select()
-          .order('name');
+      final classData =
+          await supabase.from('learning_classes').select().order('name');
 
       final subjectData = await supabase
           .from('learning_subjects')
@@ -58,7 +53,7 @@ class _ChapterManagementScreenState
         subjects = List<Map<String, dynamic>>.from(subjectData);
         chapters = List<Map<String, dynamic>>.from(chapterData);
 
-        if (!classes.any((e) => e['id'] == selectedClassId)) {
+        if (!classes.any((e) => e['id'].toString() == selectedClassId)) {
           selectedClassId = null;
           selectedSubjectId = null;
         }
@@ -83,7 +78,10 @@ class _ChapterManagementScreenState
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: surface,
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         title: Text(title, style: const TextStyle(color: Colors.white)),
         content: TextField(
           controller: controller,
@@ -91,7 +89,7 @@ class _ChapterManagementScreenState
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white38),
+            hintStyle: const TextStyle(color: AppColors.textMuted),
           ),
         ),
         actions: [
@@ -168,9 +166,9 @@ class _ChapterManagementScreenState
     );
 
     try {
-      final existing = chapters.where(
-        (e) => e['subject_id'] == selectedSubjectId,
-      ).length;
+      final existing = chapters
+          .where((e) => e['subject_id'].toString() == selectedSubjectId)
+          .length;
 
       await supabase.from('learning_chapters').insert({
         'subject_id': selectedSubjectId,
@@ -205,14 +203,17 @@ class _ChapterManagementScreenState
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: surface,
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
         title: const Text(
           'Delete chapter?',
           style: TextStyle(color: Colors.white),
         ),
         content: const Text(
           'This will also delete its topics and resource records.',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -221,7 +222,10 @@ class _ChapterManagementScreenState
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: AppColors.danger),
+            ),
           ),
         ],
       ),
@@ -245,24 +249,21 @@ class _ChapterManagementScreenState
   List<Map<String, dynamic>> get filteredSubjects {
     if (selectedClassId == null) return [];
     return subjects
-        .where((e) => e['class_id'] == selectedClassId)
+        .where((e) => e['class_id'].toString() == selectedClassId)
         .toList();
   }
 
   List<Map<String, dynamic>> get filteredChapters {
     if (selectedSubjectId == null) return [];
     return chapters
-        .where((e) => e['subject_id'] == selectedSubjectId)
+        .where((e) => e['subject_id'].toString() == selectedSubjectId)
         .toList();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: bg,
-        foregroundColor: Colors.white,
         title: const Text(
           'LEARNING STUDIO',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -274,169 +275,150 @@ class _ChapterManagementScreenState
           ),
         ],
       ),
-      body: loading
-          ? const Center(
-              child: CircularProgressIndicator(color: green),
-            )
-          : RefreshIndicator(
-              onRefresh: loadData,
-              child: ListView(
-                padding: const EdgeInsets.all(18),
-                children: [
-                  const Text(
-                    'Build your syllabus',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Manage classes, subjects and chapters.',
-                    style: TextStyle(color: Colors.white60),
-                  ),
-                  const SizedBox(height: 22),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: statCard(
-                          'Classes',
-                          classes.length.toString(),
-                          Icons.school_outlined,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: statCard(
-                          'Subjects',
-                          subjects.length.toString(),
-                          Icons.menu_book_outlined,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: statCard(
-                          'Chapters',
-                          chapters.length.toString(),
-                          Icons.library_books_outlined,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 25),
-                  sectionTitle('1. SELECT CLASS'),
-
-                  dropdownBox(
-                    value: selectedClassId,
-                    hint: 'Choose a class',
-                    items: classes.map((e) {
-                      return DropdownMenuItem<String>(
-                        value: e['id'].toString(),
-                        child: Text(e['name'].toString()),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      setState(() {
-                        selectedClassId = value;
-                        selectedSubjectId = null;
-                      });
-                    },
-                  ),
-
-                  actionButton(
-                    'Add New Class',
-                    Icons.add,
-                    addClass,
-                  ),
-
-                  const SizedBox(height: 25),
-                  sectionTitle('2. SELECT SUBJECT'),
-
-                  dropdownBox(
-                    value: selectedSubjectId,
-                    hint: selectedClassId == null
-                        ? 'Select a class first'
-                        : 'Choose a subject',
-                    items: filteredSubjects.map((e) {
-                      return DropdownMenuItem<String>(
-                        value: e['id'].toString(),
-                        child: Text(e['name'].toString()),
-                      );
-                    }).toList(),
-                    onChanged: selectedClassId == null
-                        ? null
-                        : (value) {
-                            setState(() => selectedSubjectId = value);
-                          },
-                  ),
-
-                  actionButton(
-                    'Add New Subject',
-                    Icons.add,
-                    addSubject,
-                  ),
-
-                  const SizedBox(height: 25),
-                  sectionTitle('3. CHAPTER MANAGEMENT'),
-
-                  actionButton(
-                    'Create New Chapter',
-                    Icons.post_add,
-                    addChapter,
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  if (selectedSubjectId == null)
-                    emptyMessage('Select a subject to view its chapters.')
-                  else if (filteredChapters.isEmpty)
-                    emptyMessage('No chapters added yet.')
-                  else
-                    ...filteredChapters.map(chapterCard),
-
-                  const SizedBox(height: 30),
-                  const Center(
-                    child: Text(
-                      'SHIKHAR • LEARN • GROW • ACHIEVE',
+      body: AppBackground(
+        child: loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.cyan),
+              )
+            : RefreshIndicator(
+                color: AppColors.cyan,
+                onRefresh: loadData,
+                child: ListView(
+                  padding: const EdgeInsets.all(18),
+                  children: [
+                    const Text(
+                      'Build your syllabus',
                       style: TextStyle(
-                        color: Colors.white38,
-                        fontSize: 11,
+                        color: Colors.white,
+                        fontSize: 25,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Manage classes, subjects and chapters.',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: statCard(
+                            'Classes',
+                            classes.length.toString(),
+                            Icons.school_outlined,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: statCard(
+                            'Subjects',
+                            subjects.length.toString(),
+                            Icons.menu_book_outlined,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: statCard(
+                            'Chapters',
+                            chapters.length.toString(),
+                            Icons.library_books_outlined,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 25),
+                    sectionTitle('1. SELECT CLASS'),
+                    dropdownBox(
+                      value: selectedClassId,
+                      hint: 'Choose a class',
+                      items: classes.map((e) {
+                        return DropdownMenuItem<String>(
+                          value: e['id'].toString(),
+                          child: Text(e['name'].toString()),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          selectedClassId = value;
+                          selectedSubjectId = null;
+                        });
+                      },
+                    ),
+                    actionButton('Add New Class', Icons.add, addClass),
+                    const SizedBox(height: 25),
+                    sectionTitle('2. SELECT SUBJECT'),
+                    dropdownBox(
+                      value: selectedSubjectId,
+                      hint: selectedClassId == null
+                          ? 'Select a class first'
+                          : 'Choose a subject',
+                      items: filteredSubjects.map((e) {
+                        return DropdownMenuItem<String>(
+                          value: e['id'].toString(),
+                          child: Text(e['name'].toString()),
+                        );
+                      }).toList(),
+                      onChanged: selectedClassId == null
+                          ? null
+                          : (value) {
+                              setState(() => selectedSubjectId = value);
+                            },
+                    ),
+                    actionButton('Add New Subject', Icons.add, addSubject),
+                    const SizedBox(height: 25),
+                    sectionTitle('3. CHAPTER MANAGEMENT'),
+                    actionButton(
+                      'Create New Chapter',
+                      Icons.post_add,
+                      addChapter,
+                    ),
+                    const SizedBox(height: 12),
+                    if (selectedSubjectId == null)
+                      emptyMessage('Select a subject to view its chapters.')
+                    else if (filteredChapters.isEmpty)
+                      emptyMessage('No chapters added yet.')
+                    else
+                      ...filteredChapters.map(chapterCard),
+                    const SizedBox(height: 30),
+                    const Center(
+                      child: Text(
+                        'SHIKHAR • LEARN • GROW • ACHIEVE',
+                        style: TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
   Widget statCard(String title, String value, IconData icon) {
-    return Container(
+    return GlassCard(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF29372F)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: green, size: 22),
+          Icon(icon, color: AppColors.cyan, size: 22),
           const SizedBox(height: 12),
           Text(
             value,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 23,
+              fontSize: 22,
               fontWeight: FontWeight.bold,
             ),
           ),
           Text(
             title,
-            style: const TextStyle(color: Colors.white60, fontSize: 11),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 11,
+            ),
           ),
         ],
       ),
@@ -449,7 +431,7 @@ class _ChapterManagementScreenState
       child: Text(
         title,
         style: const TextStyle(
-          color: green,
+          color: AppColors.cyan,
           fontWeight: FontWeight.bold,
           letterSpacing: 1.1,
         ),
@@ -463,22 +445,17 @@ class _ChapterManagementScreenState
     required List<DropdownMenuItem<String>> items,
     required ValueChanged<String?>? onChanged,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0xFF29372F)),
-      ),
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: value,
           isExpanded: true,
           hint: Text(
             hint,
-            style: const TextStyle(color: Colors.white54),
+            style: const TextStyle(color: AppColors.textMuted),
           ),
-          dropdownColor: surface,
+          dropdownColor: AppColors.surfaceLight,
           style: const TextStyle(color: Colors.white),
           items: items,
           onChanged: onChanged,
@@ -487,24 +464,22 @@ class _ChapterManagementScreenState
     );
   }
 
-  Widget actionButton(
-    String title,
-    IconData icon,
-    VoidCallback onPressed,
-  ) {
+  Widget actionButton(String title, IconData icon, VoidCallback onPressed) {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
           onPressed: onPressed,
-          icon: Icon(icon, color: green),
-          label: Text(
-            title,
-            style: const TextStyle(color: Colors.white),
-          ),
+          icon: Icon(icon, color: AppColors.cyan),
+          label: Text(title, style: const TextStyle(color: Colors.white)),
           style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: Color(0xFF35E879)),
+            side: BorderSide(
+              color: AppColors.cyan.withValues(alpha: 0.6),
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
         ),
@@ -513,16 +488,12 @@ class _ChapterManagementScreenState
   }
 
   Widget emptyMessage(String text) {
-    return Container(
+    return GlassCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-      ),
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: Colors.white54),
+        style: const TextStyle(color: AppColors.textSecondary),
       ),
     );
   }
@@ -530,69 +501,66 @@ class _ChapterManagementScreenState
   Widget chapterCard(Map<String, dynamic> chapter) {
     final published = chapter['is_published'] == true;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 11),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF29372F)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  chapter['title']?.toString() ?? 'Untitled',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    chapter['title']?.toString() ?? 'Untitled',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-              IconButton(
-                onPressed: () => deleteChapter(chapter),
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Colors.redAccent,
+                IconButton(
+                  onPressed: () => deleteChapter(chapter),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: AppColors.danger,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          if ((chapter['description'] ?? '').toString().isNotEmpty)
-            Text(
-              chapter['description'].toString(),
-              style: const TextStyle(color: Colors.white60),
+              ],
             ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(
-                published ? Icons.public : Icons.lock_outline,
-                color: published ? green : Colors.orangeAccent,
-                size: 17,
-              ),
-              const SizedBox(width: 6),
+            if ((chapter['description'] ?? '').toString().isNotEmpty)
               Text(
-                published ? 'Published' : 'Draft',
-                style: TextStyle(
-                  color: published ? green : Colors.orangeAccent,
-                ),
+                chapter['description'].toString(),
+                style: const TextStyle(color: AppColors.textSecondary),
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => togglePublish(chapter),
-                child: Text(
-                  published ? 'Unpublish' : 'Publish',
-                  style: const TextStyle(color: green),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  published ? Icons.public : Icons.lock_outline,
+                  color: published ? AppColors.success : Colors.orangeAccent,
+                  size: 17,
                 ),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 6),
+                Text(
+                  published ? 'Published' : 'Draft',
+                  style: TextStyle(
+                    color:
+                        published ? AppColors.success : Colors.orangeAccent,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => togglePublish(chapter),
+                  child: Text(
+                    published ? 'Unpublish' : 'Publish',
+                    style: const TextStyle(color: AppColors.cyan),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
