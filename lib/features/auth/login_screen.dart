@@ -1,8 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/auth/role_service.dart';
 import '../../core/config/supabase_config.dart';
+import '../students/student_dashboard.dart';
 import 'dashboard/admin_dashboard.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -43,24 +44,46 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => isLoading = true);
 
     try {
-      final response = await Supabase.instance.client.auth
-          .signInWithPassword(
+      final client = Supabase.instance.client;
+
+      final response = await client.auth.signInWithPassword(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
 
+      if (response.user == null) {
+        if (mounted) showMessage('Login failed. Please try again.');
+        return;
+      }
+
+      final result = await RoleService.fetchRole();
+
       if (!mounted) return;
 
-      if (response.user != null) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => const AdminDashboard(),
-          ),
+      if (result.isAdmin) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const AdminDashboard()),
+          (route) => false,
         );
+        return;
+      }
+
+      if (result.isStudent) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const StudentDashboard()),
+          (route) => false,
+        );
+        return;
+      }
+
+      await client.auth.signOut();
+
+      if (mounted) {
+        showMessage(result.error ?? 'Access denied.');
       }
     } on AuthException catch (error) {
       if (mounted) showMessage(error.message);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         showMessage('Unable to connect. Please try again.');
       }
@@ -80,8 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      await Supabase.instance.client.auth
-          .resetPasswordForEmail(email);
+      await Supabase.instance.client.auth.resetPasswordForEmail(email);
 
       if (mounted) {
         showMessage('Password reset email requested. Check your inbox.');
@@ -222,8 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Icons.email_outlined,
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Please enter your email';
                         }
                         if (!value.contains('@')) {
