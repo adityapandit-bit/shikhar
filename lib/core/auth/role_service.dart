@@ -27,8 +27,8 @@ class RoleService {
           .maybeSingle();
 
       if (data == null) {
-        return const RoleResult(
-          error: 'Your account is not set up. Contact the administrator.',
+        return RoleResult(
+          error: 'DEBUG: profile row not found for ${user.email}',
         );
       }
 
@@ -38,17 +38,19 @@ class RoleService {
         );
       }
 
-      final role = data['role']?.toString();
+      final role = data['role']?.toString().trim().toLowerCase();
 
       if (role != 'admin' && role != 'student') {
-        return const RoleResult(error: 'Your account role is invalid.');
+        return RoleResult(error: 'DEBUG: unsupported role: $role');
       }
 
       return RoleResult(role: role);
-    } catch (_) {
-      return const RoleResult(
-        error: 'Could not verify access. Check your connection.',
+    } on PostgrestException catch (error) {
+      return RoleResult(
+        error: 'DEBUG DB: ${error.code} | ${error.message}',
       );
+    } catch (error) {
+      return RoleResult(error: 'DEBUG: $error');
     }
   }
 }
