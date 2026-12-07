@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "board": "CBSE / NCERT Class 10",
+  "subjects": [
+    {
+      "key": "maths",
+      "name": "Mathematics",
+      "shortName": "Maths",
+      "board": "CBSE / NCERT Class 10",
+      "description": "All 14 rationalised NCERT Class 10 Mathematics chapters with deep structured notes, formulas, solved examples, and 5 chapter tests (10 MCQ + 10 Written each).",
+      "asset": "assets/curriculum/class10_maths.json",
+      "units": [
+        "Number Systems",
+        "Algebra",
+        "Geometry",
+        "Coordinate Geometry",
+        "Trigonometry",
+        "Mensuration",
+        "Statistics & Probability"
+      ],
+      "chapterCount": 14,
+      "topicCount": 70,
+      "testCount": 70,
+      "questionCount": 1400
+    },
+    {
+      "key": "science",
+      "name": "Science",
+      "shortName": "Science",
+      "board": "CBSE / NCERT Class 10",
+      "description": "All 13 rationalised NCERT Class 10 Science chapters across Chemistry, Biology, Physics, and Environment with deep structured notes and 5 tests (10 MCQ + 10 Written each).",
+      "asset": "assets/curriculum/class10_science.json",
+      "units": [
+        "Chemistry",
+        "Biology",
+        "Physics",
+        "Environment"
+      ],
+      "chapterCount": 13,
+      "topicCount": 65,
+      "testCount": 65,
+      "questionCount": 1300
+    },
+    {
+      "key": "sst",
+      "name": "Social Science (SST)",
+      "shortName": "SST",
+      "board": "CBSE / NCERT Class 10",
+      "description": "All 21 rationalised NCERT Class 10 Social Science chapters across History, Geography, Civics, and Economics with deep notes, timelines, and 5 chapter tests (10 MCQ + 10 Written each).",
+      "asset": "assets/curriculum/class10_sst.json",
+      "units": [
+        "History",
+        "Geography",
+        "Civics",
+        "Economics"
+      ],
+      "chapterCount": 21,
+      "topicCount": 105,
+      "testCount": 105,
+      "questionCount": 2100
+    },
+    {
+      "key": "hindi",
+      "name": "Hindi",
+      "shortName": "Hindi",
+      "board": "CBSE / NCERT Class 10 (Course A)",
+      "description": "All 15 rationalised NCERT Class 10 Hindi Course A chapters — Kshitij Bhag-2 (Poetry & Prose) and Kritika Bhag-2 — with bilingual-friendly deep notes, glossary, and 5 chapter tests (10 MCQ + 10 Written each).",
+      "asset": "assets/curriculum/class10_hindi.json",
+      "units": [
+        "Kshitij Poetry",
+        "Kshitij Prose",
+        "Kritika"
+      ],
+      "chapterCount": 15,
+      "topicCount": 75,
+      "testCount": 75,
+      "questionCount": 1500
+    },
+    {
+      "key": "english",
+      "name": "English",
+      "shortName": "English",
+      "board": "CBSE / NCERT Class 10",
+      "description": "All 18 rationalised NCERT Class 10 English chapters — First Flight (with all paired poems) and Footprints Without Feet — with deep notes and 5 chapter tests (10 MCQ + 10 Written each).",
+      "asset": "assets/curriculum/class10_english.json",
+      "units": [
+        "First Flight",
+        "Footprints Without Feet"
+      ],
+      "chapterCount": 18,
+      "topicCount": 90,
+      "testCount": 90,
+      "questionCount": 1800
+    }
+  ]
+}

@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/auth/auth_gate.dart';
+import '../../core/curriculum/curriculum_repository.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/subject_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
 import 'student_library.dart';
@@ -180,12 +182,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
     );
   }
 
-  bool get _canOpen => _active && _hasProgramme;
+  bool get _canOpen => _active;
 
-  Future<void> _openStudy() async {
+  Future<void> _openStudy({String? subjectKey}) async {
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => const StudentClassesScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => StudentClassesScreen(initialSubjectKey: subjectKey),
+      ),
     );
     if (mounted) _loadProfile();
   }
@@ -351,9 +355,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
                               fontSize: 14.5,
                             ),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 18),
+                          _dailyQuoteCard(),
+                          const SizedBox(height: 16),
                           _profileCard(),
-                          const SizedBox(height: 26),
+                          const SizedBox(height: 24),
+                          const SectionLabel('SUBJECT SECTIONS'),
+                          _subjectsShelf(),
+                          const SizedBox(height: 24),
                           const SectionLabel('START LEARNING'),
                           _mainActions(),
                           const SizedBox(height: 26),
@@ -470,6 +479,151 @@ class _StudentDashboardState extends State<StudentDashboard> {
     );
   }
 
+  Widget _dailyQuoteCard() {
+    final quote = CurriculumRepository.quoteForToday();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF1F8A70).withValues(alpha: 0.20),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF1F8A70).withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: const Color(0xFF1F8A70).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.spa_outlined,
+              color: Color(0xFF1F8A70),
+              size: 18,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  quote.text,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    fontStyle: FontStyle.italic,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  quote.author,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _subjectsShelf() {
+    const counts = {
+      'maths': '14 ch · 70 tests',
+      'science': '13 ch · 65 tests',
+      'sst': '21 ch · 105 tests',
+      'hindi': '15 ch · 75 tests',
+      'english': '18 ch · 90 tests',
+    };
+
+    return SizedBox(
+      height: 128,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: SubjectStyle.coreSubjects.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 11),
+        itemBuilder: (context, index) {
+          final style = SubjectStyle.coreSubjects[index];
+          return SizedBox(
+            width: 146,
+            child: GlassCard(
+              padding: const EdgeInsets.all(14),
+              radius: 18,
+              onTap: _canOpen
+                  ? () => _openStudy(subjectKey: style.key)
+                  : _showBlockedOrUnassigned,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          gradient: style.gradient,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(style.icon, color: Colors.white, size: 20),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: style.accent.withValues(alpha: 0.65),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        style.shortName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.heading(size: 15),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        counts[style.key] ?? 'Notes & tests',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: style.accent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _mainActions() {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -477,15 +631,15 @@ class _StudentDashboardState extends State<StudentDashboard> {
         final cards = [
           _bigAction(
             title: 'Study',
-            subtitle: 'Subjects, chapters, topics and PDFs',
+            subtitle: 'All 5 subjects, deep notes & resources',
             icon: Icons.menu_book_outlined,
-            onTap: _canOpen ? _openStudy : _showBlockedOrUnassigned,
+            onTap: _canOpen ? () => _openStudy() : _showBlockedOrUnassigned,
           ),
           _bigAction(
             title: 'Test Corner',
             subtitle: _totalPublishedTests > 0
-                ? '$_totalPublishedTests published test${_totalPublishedTests == 1 ? '' : 's'}'
-                : 'MCQ and written tests',
+                ? '$_totalPublishedTests school test${_totalPublishedTests == 1 ? '' : 's'} + 405 practice'
+                : '405 chapter tests (MCQ & written)',
             icon: Icons.assignment_outlined,
             onTap: _canOpen ? _openTests : _showBlockedOrUnassigned,
           ),

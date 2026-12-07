@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../ai/ai_assistant_screen.dart';
 
 enum _TestStatusFilter { all, published, drafts }
 
@@ -434,6 +435,158 @@ class _TestManagementScreenState extends State<TestManagementScreen> {
     }
   }
 
+  Future<void> _openFiveTestScaffolder() async {
+    if (_chapters.isEmpty) {
+      showAppSnackBar(
+        context,
+        'Create at least one chapter first to scaffold a 5-test pack.',
+      );
+      return;
+    }
+
+    String? subjectId = _selectedSubjectId ??
+        (_subjects.isNotEmpty ? _subjects.first['id'].toString() : null);
+    List<Map<String, dynamic>> chsForSub(String? sid) => sid == null
+        ? []
+        : _chapters.where((c) => c['subject_id'].toString() == sid).toList();
+    final initChs = chsForSub(subjectId);
+    String? chapterId =
+        initChs.isNotEmpty ? initChs.first['id'].toString() : null;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) {
+          final chs = chsForSub(subjectId);
+          return AlertDialog(
+            title: const Text('Create 5-Test Chapter Pack'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Creates 5 draft tests for a chapter: Foundation, NCERT Mastery, Application, Board Pattern, and Challenge.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  initialValue: AppFormatters.safeDropdownValue(
+                    subjectId,
+                    _subjects.map((s) => s['id'].toString()),
+                  ),
+                  decoration: const InputDecoration(labelText: 'Subject'),
+                  items: _subjects
+                      .map(
+                        (s) => DropdownMenuItem(
+                          value: s['id'].toString(),
+                          child: Text(s['name'].toString()),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    setDlg(() {
+                      subjectId = v;
+                      final next = chsForSub(v);
+                      chapterId =
+                          next.isNotEmpty ? next.first['id'].toString() : null;
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: AppFormatters.safeDropdownValue(
+                    chapterId,
+                    chs.map((c) => c['id'].toString()),
+                  ),
+                  decoration: const InputDecoration(labelText: 'Chapter'),
+                  items: chs
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c['id'].toString(),
+                          child: Text(
+                            'Ch ${c['chapter_number'] ?? ''}: ${c['title']}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) => setDlg(() => chapterId = v),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: subjectId == null || chapterId == null
+                    ? null
+                    : () => Navigator.pop(ctx, true),
+                child: const Text('Create 5 Drafts'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (ok != true || subjectId == null || chapterId == null || !mounted) {
+      return;
+    }
+
+    String chapterTitle = 'Chapter';
+    for (final c in _chapters) {
+      if (c['id'].toString() == chapterId) {
+        chapterTitle = c['title']?.toString() ?? 'Chapter';
+        break;
+      }
+    }
+
+    const tiers = [
+      (1, 'Foundation', 'practice'),
+      (2, 'NCERT Mastery', 'chapter'),
+      (3, 'Application', 'quiz'),
+      (4, 'Board Pattern', 'unit'),
+      (5, 'Challenge', 'mock'),
+    ];
+
+    try {
+      final rows = tiers
+          .map(
+            (t) => {
+              'subject_id': subjectId,
+              'chapter_id': chapterId,
+              'title': '$chapterTitle — Test ${t.$1}: ${t.$2}',
+              'description':
+                  'Tier ${t.$1} (${t.$2}) chapter test — ready for 10 MCQ + 10 Written questions.',
+              'test_type': t.$3,
+              'is_published': false,
+            },
+          )
+          .toList();
+      await _supabase.from('learning_tests').insert(rows);
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Created 5 draft tests for "$chapterTitle".',
+        isSuccess: true,
+      );
+      await _loadData();
+    } catch (e) {
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        'Could not scaffold tests: ${AppFormatters.friendlyError(e)}',
+        isError: true,
+      );
+    }
+  }
+
   Future<void> _openQuestions(Map<String, dynamic> test) async {
     await Navigator.push(
       context,
@@ -497,7 +650,38 @@ class _TestManagementScreenState extends State<TestManagementScreen> {
                           'Create, edit and publish tests — including drafts generated by SHIKHAR AI.',
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const AiAssistantScreen(),
+                                  ),
+                                );
+                                if (mounted) _loadData();
+                              },
+                              icon: const Icon(
+                                Icons.auto_awesome_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Ask SHIKHAR AI'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _openFiveTestScaffolder,
+                              icon: const Icon(
+                                Icons.library_add_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Create 5-Test Pack'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
                         SizedBox(
                           height: 118,
                           child: Row(

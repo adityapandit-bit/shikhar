@@ -720,8 +720,14 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
   Widget _resourceCard(Map<String, dynamic> resource) {
     final id = resource['id'].toString();
     final published = resource['is_published'] == true;
-    final type =
-        (resource['resource_type'] ?? 'pdf').toString().toUpperCase();
+    final filePath = (resource['file_path'] ?? '').toString().toLowerCase();
+    final isImage = filePath.endsWith('.png') ||
+        filePath.endsWith('.jpg') ||
+        filePath.endsWith('.jpeg') ||
+        filePath.endsWith('.webp');
+    final type = isImage
+        ? 'BOARD IMAGE'
+        : (resource['resource_type'] ?? 'pdf').toString().toUpperCase();
     final desc = (resource['description'] ?? '').toString().trim();
     final isOpening = _openingId == id;
 
@@ -737,12 +743,15 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                   height: 42,
                   width: 42,
                   decoration: BoxDecoration(
-                    color: AppColors.danger.withValues(alpha: 0.10),
+                    color: (isImage ? AppColors.violet : AppColors.danger)
+                        .withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(
-                    Icons.picture_as_pdf_outlined,
-                    color: AppColors.danger,
+                  child: Icon(
+                    isImage
+                        ? Icons.draw_outlined
+                        : Icons.picture_as_pdf_outlined,
+                    color: isImage ? AppColors.violet : AppColors.danger,
                   ),
                 ),
                 const SizedBox(width: 12),

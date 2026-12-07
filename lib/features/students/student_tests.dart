@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/curriculum/curriculum_models.dart';
+import '../../core/curriculum/curriculum_repository.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/subject_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
+import 'practice_test_runner.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -21,9 +25,10 @@ class StudentTestsHome extends StatefulWidget {
 class _StudentTestsHomeState extends State<StudentTestsHome> {
   bool _loading = true;
   String? _error;
-  String _programme = '';
+  String _programme = 'CBSE / NCERT Class 10';
   bool _unassigned = false;
   List<Map<String, dynamic>> _subjects = [];
+  List<SubjectManifestEntry> _packManifest = [];
 
   @override
   void initState() {
@@ -38,6 +43,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
     });
 
     try {
+      final manifest = await CurriculumRepository.instance.loadManifest();
       final user = _db.auth.currentUser;
       if (user == null) throw Exception('No active session.');
 
@@ -47,21 +53,20 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
           .eq('id', user.id)
           .maybeSingle();
 
-      if (profile == null) throw Exception('Student profile not found.');
-
-      final classId = profile['assigned_class_id']?.toString();
+      final classId = profile?['assigned_class_id']?.toString();
       if (classId == null || classId.isEmpty) {
         if (!mounted) return;
         setState(() {
-          _programme = 'Not assigned';
+          _programme = 'CBSE / NCERT Class 10';
           _unassigned = true;
           _subjects = [];
+          _packManifest = manifest;
           _loading = false;
         });
         return;
       }
 
-      final classData = profile['learning_classes'];
+      final classData = profile?['learning_classes'];
       final subjectData = await _db
           .from('learning_subjects')
           .select('id, name')
@@ -76,6 +81,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
             : 'My Programme';
         _unassigned = false;
         _subjects = List<Map<String, dynamic>>.from(subjectData);
+        _packManifest = manifest;
         _loading = false;
       });
     } catch (e) {
@@ -123,15 +129,25 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                          'Pick a subject to see available tests.',
+                          'Take recorded school tests or practise with 5 tiered tests per chapter (10 MCQ + 10 Written).',
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 14,
+                            fontSize: 13.8,
+                            height: 1.4,
                           ),
                         ),
                         const SizedBox(height: 22),
-                        const SectionLabel('SUBJECTS'),
-                        if (_unassigned)
+                        if (!_unassigned && _subjects.isNotEmpty) ...[
+                          const SectionLabel('SCHOOL TESTS (RECORDED)'),
+                          ..._subjects.map(_subjectCard),
+                          const SizedBox(height: 16),
+                        ],
+                        if (_packManifest.isNotEmpty) ...[
+                          const SectionLabel(
+                            'CBSE CLASS 10 PRACTICE PACKS (405 TESTS)',
+                          ),
+                          ..._packManifest.map(_packSubjectCard),
+                        ] else if (_unassigned)
                           const EmptyStateCard(
                             icon: Icons.school_outlined,
                             title: 'Programme not assigned',
@@ -144,9 +160,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
                             title: 'No subjects available',
                             subtitle:
                                 'Tests will appear once subjects are added.',
-                          )
-                        else
-                          ..._subjects.map(_subjectCard),
+                          ),
                       ],
                     ),
                   ),
@@ -156,9 +170,10 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
 
   Widget _subjectCard(Map<String, dynamic> s) {
     final title = s['name']?.toString() ?? 'Subject';
+    final style = SubjectStyle.resolve(title);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 11),
       child: GlassCard(
         onTap: () {
           Navigator.push(
@@ -173,20 +188,32 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
         },
         child: Row(
           children: [
-            const AppBrandMark(
-              size: 48,
-              radius: 15,
-              icon: Icons.quiz_outlined,
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: style.gradient,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(style.icon, color: Colors.white, size: 23),
             ),
             const SizedBox(width: 15),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppFonts.heading(size: 16)),
-                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(title, style: AppFonts.heading(size: 16)),
+                      ),
+                      const SizedBox(width: 8),
+                      const StatusBadge(label: 'Live', color: AppColors.success),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
                   const Text(
-                    'View published tests',
+                    'View published school tests & past attempts',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.5,
@@ -198,6 +225,62 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
             const Icon(
               Icons.arrow_forward_ios_rounded,
               color: AppColors.textMuted,
+              size: 15,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _packSubjectCard(SubjectManifestEntry entry) {
+    final style = SubjectStyle.resolve(entry.key);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: GlassCard(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => _SubjectPackTestsScreen(
+                entry: entry,
+                style: style,
+              ),
+            ),
+          );
+        },
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: style.softBg,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: style.accent.withValues(alpha: 0.25)),
+              ),
+              child: Icon(style.icon, color: style.accent, size: 23),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(entry.name, style: AppFonts.heading(size: 15.8)),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${entry.chapterCount} chapters · ${entry.testCount} tests · ${entry.questionCount} questions',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.2,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: style.accent.withValues(alpha: 0.7),
               size: 15,
             ),
           ],
@@ -1390,6 +1473,270 @@ class _ResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 30),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// =========================================================
+// SUBJECT -> CHAPTER-GROUPED CBSE CLASS 10 PRACTICE TESTS
+// =========================================================
+
+class _SubjectPackTestsScreen extends StatefulWidget {
+  final SubjectManifestEntry entry;
+  final SubjectStyle style;
+
+  const _SubjectPackTestsScreen({
+    required this.entry,
+    required this.style,
+  });
+
+  @override
+  State<_SubjectPackTestsScreen> createState() =>
+      _SubjectPackTestsScreenState();
+}
+
+class _SubjectPackTestsScreenState extends State<_SubjectPackTestsScreen> {
+  final TextEditingController _search = TextEditingController();
+  bool _loading = true;
+  CurriculumSubject? _subject;
+  String _selectedUnit = 'All';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final s = await CurriculumRepository.instance.loadSubject(widget.entry.key);
+    if (!mounted) return;
+    setState(() {
+      _subject = s;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style;
+    final chapters = _subject?.chapters ?? const <CurriculumChapter>[];
+    final units = _subject?.units ?? const <String>[];
+    final q = _search.text.trim().toLowerCase();
+
+    final visible = chapters.where((c) {
+      if (_selectedUnit != 'All' && c.unit != _selectedUnit) return false;
+      if (q.isEmpty) return true;
+      return c.title.toLowerCase().contains(q) ||
+          c.unit.toLowerCase().contains(q) ||
+          'ch ${c.number}'.contains(q);
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${style.shortName.toUpperCase()} TESTS'),
+      ),
+      body: AppBackground(
+        tintColor: style.accent,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 36),
+                children: [
+                  Text(
+                    '${widget.entry.name} Practice Bank',
+                    style: AppFonts.heading(size: 22, weight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${widget.entry.testCount} chapter tests · 10 MCQ + 10 Written each · Instant solutions',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Filter by chapter name...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _search.clear();
+                                setState(() {});
+                              },
+                            ),
+                    ),
+                  ),
+                  if (units.length > 1) ...[
+                    const SizedBox(height: 10),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          _unitChip('All'),
+                          for (final u in units) _unitChip(u),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  if (visible.isEmpty)
+                    const EmptyStateCard(
+                      icon: Icons.search_off_rounded,
+                      title: 'No matching chapters',
+                      subtitle: 'Try another search term or unit.',
+                    )
+                  else
+                    for (final ch in visible) _chapterAccordion(ch, style),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _unitChip(String unit) {
+    final active = _selectedUnit == unit;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(unit),
+        selected: active,
+        onSelected: (_) => setState(() => _selectedUnit = unit),
+        selectedColor: widget.style.accent.withValues(alpha: 0.16),
+        backgroundColor: AppColors.surface,
+        side: BorderSide(
+          color: active ? widget.style.accent : AppColors.border,
+        ),
+        labelStyle: TextStyle(
+          color: active ? widget.style.accent : AppColors.textSecondary,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+          fontSize: 12.2,
+        ),
+      ),
+    );
+  }
+
+  Widget _chapterAccordion(CurriculumChapter ch, SubjectStyle style) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: style.accent.withValues(alpha: 0.045),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            leading: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: style.softBg,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                ch.number.toString().padLeft(2, '0'),
+                style: AppFonts.heading(
+                  size: 13.5,
+                  weight: FontWeight.w800,
+                  color: style.accent,
+                ),
+              ),
+            ),
+            title: Text(
+              ch.title,
+              style: AppFonts.heading(size: 14.5),
+            ),
+            subtitle: Text(
+              '${ch.unit} · ${ch.tests.length} tests (100 Qs)',
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+              ),
+            ),
+            children: [
+              for (final test in ch.tests)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: ListTile(
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: const BorderSide(color: AppColors.border),
+                    ),
+                    tileColor: AppColors.surfaceMuted.withValues(alpha: 0.45),
+                    leading: CircleAvatar(
+                      radius: 14,
+                      backgroundColor: style.accent.withValues(alpha: 0.14),
+                      child: Text(
+                        'T${test.order}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: style.accent,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      test.tier,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${test.mcqCount} MCQ + ${test.writtenCount} Written · ${test.totalMarks} marks',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11.8,
+                      ),
+                    ),
+                    trailing: Icon(
+                      Icons.play_arrow_rounded,
+                      color: style.accent,
+                    ),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => PracticeTestRunnerScreen.fromPack(
+                            test: test,
+                            subjectName: widget.entry.name,
+                            chapterTitle: ch.title,
+                            accent: style.accent,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

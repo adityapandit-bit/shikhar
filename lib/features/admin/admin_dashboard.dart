@@ -6,9 +6,11 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../ai/ai_assistant_screen.dart';
 import 'chapter_management_screen.dart';
+import 'curriculum_pack_screen.dart';
 import 'progress_reports_screen.dart';
 import 'resource_management_screen.dart';
 import 'student_management_screen.dart';
+import 'teacher_whiteboard_screen.dart';
 import 'test_management_screen.dart';
 import 'topic_management_screen.dart';
 
@@ -262,6 +264,30 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         )
                       : null,
                   onTap: () => _open(const ProgressReportsScreen()),
+                ),
+                const SizedBox(height: 16),
+                const SectionLabel('TEACHING TOOLS'),
+                _menuCard(
+                  title: 'Teacher Whiteboard',
+                  subtitle: 'Draw multi-page lessons & save PDF/PNG to chapters',
+                  icon: Icons.draw_outlined,
+                  color: const Color(0xFF1F8A70),
+                  badge: const StatusBadge(
+                    label: 'New',
+                    color: Color(0xFF1F8A70),
+                  ),
+                  onTap: () => _open(const TeacherWhiteboardScreen()),
+                ),
+                _menuCard(
+                  title: 'Class 10 NCERT Pack',
+                  subtitle: 'Sync 81 chapters, deep notes & 405 tests to Supabase',
+                  icon: Icons.auto_stories_outlined,
+                  color: const Color(0xFF4658C7),
+                  badge: const StatusBadge(
+                    label: '8,100 Qs',
+                    color: Color(0xFF4658C7),
+                  ),
+                  onTap: () => _open(const CurriculumPackScreen()),
                 ),
                 const SizedBox(height: 16),
                 const SectionLabel('ACADEMICS'),

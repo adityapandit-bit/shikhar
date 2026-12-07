@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../widgets/peaceful_background.dart';
+
 class AppColors {
   AppColors._();
 
@@ -254,13 +256,21 @@ class AppTheme {
 
 class AppBackground extends StatelessWidget {
   final Widget child;
+  final Color? tintColor;
+  final bool quiet;
 
-  const AppBackground({super.key, required this.child});
+  const AppBackground({
+    super.key,
+    required this.child,
+    this.tintColor,
+    this.quiet = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppGradients.subtleTint),
+    return PeacefulBackground(
+      tintColor: tintColor,
+      quiet: quiet,
       child: child,
     );
   }
