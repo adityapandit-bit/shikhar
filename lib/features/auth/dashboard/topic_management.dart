@@ -7,8 +7,7 @@ class TopicManagementScreen extends StatefulWidget {
   const TopicManagementScreen({super.key});
 
   @override
-  State<TopicManagementScreen> createState() =>
-      _TopicManagementScreenState();
+  State<TopicManagementScreen> createState() => _TopicManagementScreenState();
 }
 
 class _TopicManagementScreenState extends State<TopicManagementScreen> {
@@ -16,48 +15,64 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
 
   bool loading = true;
   bool saving = false;
+  String? error;
 
+  List<Map<String, dynamic>> classes = [];
+  List<Map<String, dynamic>> subjects = [];
   List<Map<String, dynamic>> chapters = [];
   List<Map<String, dynamic>> topics = [];
 
+  String? selectedClassId;
+  String? selectedSubjectId;
   String? selectedChapterId;
 
   @override
   void initState() {
     super.initState();
-    loadChapters();
+    loadStructure();
   }
 
-  Future<void> loadChapters() async {
-    setState(() => loading = true);
+  Future<void> loadStructure() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
 
     try {
-      final data = await supabase
+      final c = await supabase
+          .from('learning_classes')
+          .select('id, name')
+          .order('name');
+      final s = await supabase
+          .from('learning_subjects')
+          .select('id, name, class_id')
+          .order('name');
+      final ch = await supabase
           .from('learning_chapters')
-          .select()
-          .order('created_at', ascending: false);
+          .select('id, title, subject_id, chapter_number')
+          .order('chapter_number');
 
       if (!mounted) return;
 
       setState(() {
-        chapters = List<Map<String, dynamic>>.from(data);
-        if (!chapters.any((e) => e['id'].toString() == selectedChapterId)) {
-          selectedChapterId = null;
-          topics = [];
-        }
+        classes = List<Map<String, dynamic>>.from(c);
+        subjects = List<Map<String, dynamic>>.from(s);
+        chapters = List<Map<String, dynamic>>.from(ch);
         loading = false;
       });
+
+      if (selectedChapterId != null) await loadTopics();
     } catch (e) {
       if (!mounted) return;
-      setState(() => loading = false);
-      message('Could not load chapters: $e');
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
     }
   }
 
   Future<void> loadTopics() async {
     if (selectedChapterId == null) return;
-
-    setState(() => loading = true);
 
     try {
       final data = await supabase
@@ -67,62 +82,54 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
           .order('topic_order');
 
       if (!mounted) return;
-
-      setState(() {
-        topics = List<Map<String, dynamic>>.from(data);
-        loading = false;
-      });
+      setState(() => topics = List<Map<String, dynamic>>.from(data));
     } catch (e) {
-      if (!mounted) return;
-      setState(() => loading = false);
       message('Could not load topics: $e');
     }
   }
 
   void message(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> showTopicDialog({Map<String, dynamic>? topic}) async {
-    final titleController = TextEditingController(
-      text: topic?['title']?.toString() ?? '',
-    );
-    final contentController = TextEditingController(
-      text: topic?['content']?.toString() ?? '',
-    );
-    final isEditing = topic != null;
+  List<Map<String, dynamic>> get filteredSubjects => selectedClassId == null
+      ? []
+      : subjects
+          .where((e) => e['class_id'].toString() == selectedClassId)
+          .toList();
 
-    final result = await showDialog<bool>(
+  List<Map<String, dynamic>> get filteredChapters => selectedSubjectId == null
+      ? []
+      : chapters
+          .where((e) => e['subject_id'].toString() == selectedSubjectId)
+          .toList();
+
+  Future<void> showTopicDialog({Map<String, dynamic>? topic}) async {
+    final titleC =
+        TextEditingController(text: topic?['title']?.toString() ?? '');
+    final contentC =
+        TextEditingController(text: topic?['content']?.toString() ?? '');
+
+    final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
-        title: Text(
-          isEditing ? 'Edit Topic' : 'Create Topic',
-          style: const TextStyle(color: Colors.white),
-        ),
+        title: Text(topic == null ? 'Create topic' : 'Edit topic'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: titleController,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(labelText: 'Topic Title'),
+                controller: titleC,
+                decoration: const InputDecoration(labelText: 'Topic title'),
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 14),
               TextField(
-                controller: contentController,
-                maxLines: 7,
-                style: const TextStyle(color: Colors.white),
+                controller: contentC,
+                maxLines: 12,
                 decoration: const InputDecoration(
-                  labelText: 'Topic Content',
+                  labelText: 'Topic content',
                   alignLabelWithHint: true,
-                  hintText: 'Write topic notes or explanation...',
                 ),
               ),
             ],
@@ -134,25 +141,19 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(
-                dialogContext,
-                titleController.text.trim().isNotEmpty,
-              );
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Save'),
           ),
         ],
       ),
     );
 
-    final title = titleController.text.trim();
-    final content = contentController.text.trim();
+    final title = titleC.text.trim();
+    final content = contentC.text.trim();
+    titleC.dispose();
+    contentC.dispose();
 
-    titleController.dispose();
-    contentController.dispose();
-
-    if (result != true || title.isEmpty) return;
+    if (ok != true || title.isEmpty) return;
 
     await saveTopic(title: title, content: content, topic: topic);
   }
@@ -168,22 +169,25 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
 
     try {
       if (topic == null) {
+        var next = 1;
+        for (final t in topics) {
+          final n = (t['topic_order'] as num?)?.toInt() ?? 0;
+          if (n >= next) next = n + 1;
+        }
+
         await supabase.from('learning_topics').insert({
           'chapter_id': selectedChapterId,
           'title': title,
           'content': content,
-          'topic_order': topics.length + 1,
+          'topic_order': next,
           'is_published': false,
         });
-
-        message('Topic created successfully');
+        message('Topic created as draft');
       } else {
         await supabase
             .from('learning_topics')
-            .update({'title': title, 'content': content})
-            .eq('id', topic['id']);
-
-        message('Topic updated successfully');
+            .update({'title': title, 'content': content}).eq('id', topic['id']);
+        message('Topic updated');
       }
 
       await loadTopics();
@@ -198,10 +202,22 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
     try {
       await supabase
           .from('learning_topics')
-          .update({'is_published': !(topic['is_published'] == true)})
-          .eq('id', topic['id']);
+          .update({'is_published': !(topic['is_published'] == true)}).eq(
+              'id', topic['id']);
+      await loadTopics();
+    } catch (e) {
+      message('Update failed: $e');
+    }
+  }
 
-      message('Topic status updated');
+  Future<void> setAllPublished(bool value) async {
+    if (selectedChapterId == null) return;
+
+    try {
+      await supabase
+          .from('learning_topics')
+          .update({'is_published': value}).eq('chapter_id', selectedChapterId!);
+      message(value ? 'All topics published' : 'All topics hidden');
       await loadTopics();
     } catch (e) {
       message('Update failed: $e');
@@ -209,21 +225,11 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
   }
 
   Future<void> deleteTopic(Map<String, dynamic> topic) async {
-    final confirm = await showDialog<bool>(
+    final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
-        title: const Text(
-          'Delete Topic?',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: const Text(
-          'Are you sure you want to delete this topic?',
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
+        title: const Text('Delete topic?'),
+        content: const Text('This topic will be permanently deleted.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -240,7 +246,7 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
       ),
     );
 
-    if (confirm != true) return;
+    if (ok != true) return;
 
     try {
       await supabase.from('learning_topics').delete().eq('id', topic['id']);
@@ -255,186 +261,273 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'TOPIC MANAGEMENT',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: const Text('LESSON TOPICS'),
         actions: [
-          IconButton(onPressed: loadChapters, icon: const Icon(Icons.refresh)),
+          IconButton(
+            onPressed: loadStructure,
+            icon: const Icon(Icons.refresh),
+          ),
         ],
       ),
       body: AppBackground(
         child: loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.cyan),
-              )
-            : ListView(
-                padding: const EdgeInsets.all(18),
-                children: [
-                  const Text(
-                    'Build your lessons',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  const Text(
-                    'Add detailed topics inside each chapter.',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 25),
-                  const Text(
-                    'SELECT CHAPTER',
-                    style: TextStyle(
-                      color: AppColors.cyan,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  GlassCard(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 2,
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: selectedChapterId,
-                        isExpanded: true,
-                        hint: const Text(
-                          'Choose a chapter',
-                          style: TextStyle(color: AppColors.textMuted),
-                        ),
-                        dropdownColor: AppColors.surfaceLight,
-                        style: const TextStyle(color: Colors.white),
-                        items: chapters.map((chapter) {
-                          return DropdownMenuItem<String>(
-                            value: chapter['id'].toString(),
-                            child: Text(chapter['title'].toString()),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          setState(() {
-                            selectedChapterId = value;
-                            topics = [];
-                          });
-                          loadTopics();
-                        },
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  if (selectedChapterId != null) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'TOPICS (${topics.length})',
-                            style: const TextStyle(
-                              color: AppColors.cyan,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: saving ? null : () => showTopicDialog(),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Add Topic'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 15),
-                    if (topics.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.all(25),
-                        child: Text(
-                          'No topics yet. Add your first topic.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      ),
-                    ...topics.map((topic) {
-                      final published = topic['is_published'] == true;
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: GlassCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                topic['title']?.toString() ?? 'Untitled',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              const SizedBox(height: 7),
-                              Text(
-                                topic['content']?.toString() ?? '',
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                children: [
-                                  Text(
-                                    published ? 'Published' : 'Draft',
-                                    style: TextStyle(
-                                      color: published
-                                          ? AppColors.success
-                                          : Colors.orange,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  IconButton(
-                                    onPressed: () =>
-                                        showTopicDialog(topic: topic),
-                                    icon: const Icon(
-                                      Icons.edit_outlined,
-                                      color: AppColors.cyan,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: () => deleteTopic(topic),
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      color: AppColors.danger,
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => togglePublish(topic),
-                                    child: Text(
-                                      published ? 'Unpublish' : 'Publish',
-                                      style: const TextStyle(
-                                        color: AppColors.cyan,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }),
-                  ] else
-                    const Padding(
-                      padding: EdgeInsets.all(20),
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Text(
-                        'Select a chapter to manage its topics.',
+                        'Could not load.\n$error',
                         textAlign: TextAlign.center,
+                        style:
+                            const TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
+                    children: [
+                      Text(
+                        'Build your lessons',
+                        style: AppFonts.heading(
+                          size: 26,
+                          weight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Pick a programme, subject and chapter.',
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
-                    ),
-                ],
+                      const SizedBox(height: 22),
+                      const SectionLabel('PROGRAMME'),
+                      _dropdown(
+                        value: selectedClassId,
+                        hint: 'Choose a programme',
+                        items: classes
+                            .map((e) => MapEntry(
+                                e['id'].toString(), e['name'].toString()))
+                            .toList(),
+                        onChanged: (v) => setState(() {
+                          selectedClassId = v;
+                          selectedSubjectId = null;
+                          selectedChapterId = null;
+                          topics = [];
+                        }),
+                      ),
+                      const SizedBox(height: 16),
+                      const SectionLabel('SUBJECT'),
+                      _dropdown(
+                        value: selectedSubjectId,
+                        hint: selectedClassId == null
+                            ? 'Select a programme first'
+                            : 'Choose a subject',
+                        items: filteredSubjects
+                            .map((e) => MapEntry(
+                                e['id'].toString(), e['name'].toString()))
+                            .toList(),
+                        onChanged: selectedClassId == null
+                            ? null
+                            : (v) => setState(() {
+                                  selectedSubjectId = v;
+                                  selectedChapterId = null;
+                                  topics = [];
+                                }),
+                      ),
+                      const SizedBox(height: 16),
+                      const SectionLabel('CHAPTER'),
+                      _dropdown(
+                        value: selectedChapterId,
+                        hint: selectedSubjectId == null
+                            ? 'Select a subject first'
+                            : 'Choose a chapter',
+                        items: filteredChapters
+                            .map((e) => MapEntry(
+                                e['id'].toString(), e['title'].toString()))
+                            .toList(),
+                        onChanged: selectedSubjectId == null
+                            ? null
+                            : (v) {
+                                setState(() {
+                                  selectedChapterId = v;
+                                  topics = [];
+                                });
+                                loadTopics();
+                              },
+                      ),
+                      const SizedBox(height: 26),
+                      if (selectedChapterId == null)
+                        const GlassCard(
+                          padding: EdgeInsets.all(22),
+                          child: Text(
+                            'Select a chapter to manage its topics.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                        )
+                      else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SectionLabel(
+                                'TOPICS (${topics.length})',
+                                padding: EdgeInsets.zero,
+                              ),
+                            ),
+                            ElevatedButton.icon(
+                              onPressed:
+                                  saving ? null : () => showTopicDialog(),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('Add topic'),
+                            ),
+                          ],
+                        ),
+                        if (topics.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: TextButton(
+                                    onPressed: () => setAllPublished(true),
+                                    child: const Text('Publish all'),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: TextButton(
+                                    onPressed: () => setAllPublished(false),
+                                    child: const Text('Unpublish all'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        if (topics.isEmpty)
+                          const GlassCard(
+                            padding: EdgeInsets.all(22),
+                            child: Text(
+                              'No topics yet. Add the first one.',
+                              textAlign: TextAlign.center,
+                              style:
+                                  TextStyle(color: AppColors.textSecondary),
+                            ),
+                          )
+                        else
+                          ...topics.map(_topicCard),
+                      ],
+                    ],
+                  ),
+      ),
+    );
+  }
+
+  Widget _dropdown({
+    required String? value,
+    required String hint,
+    required List<MapEntry<String, String>> items,
+    required ValueChanged<String?>? onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          hint: Text(
+            hint,
+            style: const TextStyle(color: AppColors.textMuted),
+          ),
+          dropdownColor: Colors.white,
+          style: const TextStyle(color: AppColors.textPrimary, fontSize: 15),
+          items: items.map((e) {
+            return DropdownMenuItem<String>(
+              value: e.key,
+              child: Text(e.value, overflow: TextOverflow.ellipsis),
+            );
+          }).toList(),
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+
+  Widget _topicCard(Map<String, dynamic> topic) {
+    final published = topic['is_published'] == true;
+    final color = published ? AppColors.success : AppColors.warning;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              topic['title']?.toString() ?? 'Untitled',
+              style: AppFonts.heading(size: 15.5),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              (topic['content'] ?? '').toString().replaceAll('\n', ' '),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+                height: 1.4,
               ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  published ? Icons.public : Icons.lock_outline,
+                  size: 14,
+                  color: color,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  published ? 'Published' : 'Draft',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Edit',
+                  onPressed: () => showTopicDialog(topic: topic),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    color: AppColors.violet,
+                  ),
+                ),
+                IconButton(
+                  tooltip: published ? 'Unpublish' : 'Publish',
+                  onPressed: () => togglePublish(topic),
+                  icon: Icon(
+                    published ? Icons.visibility : Icons.visibility_off,
+                    color: AppColors.violet,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Delete',
+                  onPressed: () => deleteTopic(topic),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: AppColors.danger,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
