@@ -1,37 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
-// ─────────────────────────────────────────
-// COLOURS
-// ─────────────────────────────────────────
+import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   AppColors._();
 
-  // Brand
-  static const Color cyan = Color(0xFF4F8EF7);
-  static const Color violet = Color(0xFF7C5CFC);
+  // Brand (names purane hain, colours website wale)
+  static const Color cyan = Color(0xFF4F5BD5);
+  static const Color violet = Color(0xFF7C4DDB);
 
-  // Backgrounds
-  static const Color background = Color(0xFFF4F6FB);
+  static const Color background = Color(0xFFFAF9F6);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceLight = Color(0xFFF0F2F8);
+  static const Color surfaceLight = Color(0xFFF1EFFB);
 
-  // Text
-  static const Color textPrimary = Color(0xFF1A1D2E);
-  static const Color textSecondary = Color(0xFF5A5F7A);
-  static const Color textMuted = Color(0xFFADB3CC);
+  static const Color textPrimary = Color(0xFF17152B);
+  static const Color textSecondary = Color(0xFF6A6882);
+  static const Color textMuted = Color(0xFFA9A7BD);
 
-  // Utility
-  static const Color border = Color(0xFFE2E6F3);
-  static const Color danger = Color(0xFFEF4444);
-  static const Color success = Color(0xFF22C55E);
-  static const Color warning = Color(0xFFF59E0B);
+  static const Color border = Color(0xFFE9E6F2);
+  static const Color danger = Color(0xFFE5484D);
+  static const Color success = Color(0xFF2FA36B);
+  static const Color warning = Color(0xFFE59E0B);
 }
-
-// ─────────────────────────────────────────
-// GRADIENTS
-// ─────────────────────────────────────────
 
 class AppGradients {
   AppGradients._();
@@ -43,21 +33,34 @@ class AppGradients {
   );
 
   static const LinearGradient background = LinearGradient(
-    colors: [Color(0xFFF4F6FB), Color(0xFFEEF0FA)],
+    colors: [AppColors.background, AppColors.background],
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
 }
 
-// ─────────────────────────────────────────
-// THEME
-// ─────────────────────────────────────────
+class AppFonts {
+  AppFonts._();
+
+  static TextStyle heading({
+    double size = 18,
+    FontWeight weight = FontWeight.w700,
+    Color color = AppColors.textPrimary,
+  }) {
+    return GoogleFonts.sora(
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      letterSpacing: -0.2,
+    );
+  }
+}
 
 class AppTheme {
   AppTheme._();
 
   static ThemeData get light {
-    const colorScheme = ColorScheme.light(
+    const scheme = ColorScheme.light(
       primary: AppColors.cyan,
       secondary: AppColors.violet,
       surface: AppColors.surface,
@@ -67,38 +70,44 @@ class AppTheme {
       onSurface: AppColors.textPrimary,
     );
 
+    final textTheme = GoogleFonts.interTextTheme(
+      ThemeData.light().textTheme,
+    ).apply(
+      bodyColor: AppColors.textPrimary,
+      displayColor: AppColors.textPrimary,
+    );
+
+    OutlineInputBorder inputBorder(Color color, [double width = 1]) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
     return ThemeData(
       useMaterial3: true,
-      colorScheme: colorScheme,
+      colorScheme: scheme,
+      textTheme: textTheme,
       scaffoldBackgroundColor: AppColors.background,
-      fontFamily: 'Roboto',
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
-        scrolledUnderElevation: 1,
-        shadowColor: AppColors.border,
+        scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: SystemUiOverlayStyle(
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
         ),
-        titleTextStyle: TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.5,
-        ),
-        iconTheme: IconThemeData(
-          color: AppColors.textSecondary,
-        ),
+        titleTextStyle: AppFonts.heading(size: 16),
+        iconTheme: const IconThemeData(color: AppColors.textSecondary),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: AppColors.border),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -106,96 +115,61 @@ class AppTheme {
           backgroundColor: AppColors.cyan,
           foregroundColor: Colors.white,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 14,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-            letterSpacing: 0.5,
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.cyan,
-          side: const BorderSide(color: AppColors.cyan),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 24,
-            vertical: 14,
-          ),
+          foregroundColor: AppColors.textPrimary,
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: AppColors.border),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.cyan,
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.w600,
-          ),
+          foregroundColor: AppColors.violet,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceLight,
+        fillColor: Colors.white,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(
-            color: AppColors.cyan,
-            width: 1.5,
-          ),
-        ),
+        border: inputBorder(AppColors.border),
+        enabledBorder: inputBorder(AppColors.border),
+        focusedBorder: inputBorder(AppColors.violet, 1.5),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         hintStyle: const TextStyle(color: AppColors.textMuted),
-        prefixIconColor: AppColors.cyan,
-      ),
-      dropdownMenuTheme: DropdownMenuThemeData(
-        textStyle: const TextStyle(color: AppColors.textPrimary),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: AppColors.surfaceLight,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: AppColors.border),
-          ),
-        ),
+        prefixIconColor: AppColors.violet,
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.textPrimary,
         contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
-        behavior: SnackBarBehavior.floating,
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
-        titleTextStyle: const TextStyle(
-          color: AppColors.textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
+        titleTextStyle: AppFonts.heading(size: 18),
         contentTextStyle: const TextStyle(
           color: AppColors.textSecondary,
           fontSize: 14,
@@ -204,24 +178,22 @@ class AppTheme {
       ),
       listTileTheme: const ListTileThemeData(
         textColor: AppColors.textPrimary,
-        iconColor: AppColors.cyan,
+        iconColor: AppColors.violet,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return AppColors.cyan;
-          }
-          return AppColors.textMuted;
+          return states.contains(WidgetState.selected)
+              ? AppColors.violet
+              : AppColors.textMuted;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return AppColors.cyan.withValues(alpha: 0.3);
-          }
-          return AppColors.border;
+          return states.contains(WidgetState.selected)
+              ? AppColors.violet.withValues(alpha: 0.25)
+              : AppColors.border;
         }),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.cyan,
+        color: AppColors.violet,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
@@ -236,10 +208,6 @@ class AppTheme {
   }
 }
 
-// ─────────────────────────────────────────
-// BACKGROUND
-// ─────────────────────────────────────────
-
 class AppBackground extends StatelessWidget {
   final Widget child;
 
@@ -247,19 +215,11 @@ class AppBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: AppGradients.background,
-      ),
-      child: child,
-    );
+    return Container(color: AppColors.background, child: child);
   }
 }
 
-// ─────────────────────────────────────────
-// GLASS CARD  (ab "white card" style)
-// ─────────────────────────────────────────
-
+/// White rounded card, same as the website cards.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -269,7 +229,7 @@ class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(18),
     this.onTap,
     this.glow = false,
   });
@@ -280,25 +240,25 @@ class GlassCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        splashColor: AppColors.cyan.withValues(alpha: 0.08),
-        highlightColor: AppColors.cyan.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(18),
+        splashColor: AppColors.violet.withValues(alpha: 0.08),
+        highlightColor: AppColors.violet.withValues(alpha: 0.04),
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
-              color: glow ? AppColors.cyan.withValues(alpha: 0.4) : AppColors.border,
+              color: glow
+                  ? AppColors.violet.withValues(alpha: 0.45)
+                  : AppColors.border,
               width: glow ? 1.5 : 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: glow
-                    ? AppColors.cyan.withValues(alpha: 0.12)
-                    : Colors.black.withValues(alpha: 0.04),
-                blurRadius: glow ? 16 : 8,
-                offset: const Offset(0, 2),
+                color: AppColors.cyan.withValues(alpha: glow ? 0.14 : 0.05),
+                blurRadius: glow ? 22 : 10,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -308,10 +268,6 @@ class GlassCard extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────
-// GRADIENT BUTTON
-// ─────────────────────────────────────────
 
 class GradientButton extends StatelessWidget {
   final String label;
@@ -329,24 +285,26 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final disabled = onPressed == null;
+
     return SizedBox(
       width: double.infinity,
       height: 54,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: onPressed == null
+          gradient: disabled
               ? const LinearGradient(
-                  colors: [Color(0xFFBCC4DC), Color(0xFFBCC4DC)],
+                  colors: [Color(0xFFCFCDE0), Color(0xFFCFCDE0)],
                 )
               : AppGradients.primary,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: onPressed == null
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: disabled
               ? []
               : [
                   BoxShadow(
-                    color: AppColors.violet.withValues(alpha: 0.3),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+                    color: const Color(0xFF5F50D7).withValues(alpha: 0.28),
+                    blurRadius: 22,
+                    offset: const Offset(0, 8),
                   ),
                 ],
         ),
@@ -354,9 +312,10 @@ class GradientButton extends StatelessWidget {
           onPressed: isLoading ? null : onPressed,
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.transparent,
+            disabledBackgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
           ),
           child: isLoading
@@ -379,9 +338,8 @@ class GradientButton extends StatelessWidget {
                       label,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontSize: 15,
-                        letterSpacing: 0.6,
                       ),
                     ),
                   ],
@@ -392,10 +350,7 @@ class GradientButton extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────
-// SECTION LABEL
-// ─────────────────────────────────────────
-
+/// Small uppercase violet label, like the website "eyebrow".
 class SectionLabel extends StatelessWidget {
   final String text;
   final EdgeInsetsGeometry padding;
@@ -411,21 +366,17 @@ class SectionLabel extends StatelessWidget {
     return Padding(
       padding: padding,
       child: Text(
-        text,
+        text.toUpperCase(),
         style: const TextStyle(
           color: AppColors.violet,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           fontSize: 12,
-          letterSpacing: 1.3,
+          letterSpacing: 1.2,
         ),
       ),
     );
   }
 }
-
-// ─────────────────────────────────────────
-// STAT CARD (reusable)
-// ─────────────────────────────────────────
 
 class StatCard extends StatelessWidget {
   final String title;
@@ -443,37 +394,28 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = accent ?? AppColors.cyan;
+    final color = accent ?? AppColors.violet;
 
     return GlassCard(
-      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
-            height: 36,
-            width: 36,
+            height: 38,
+            width: 38,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 18),
+            child: Icon(icon, color: color, size: 19),
           ),
-          const SizedBox(height: 14),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 2),
+          Text(value, style: AppFonts.heading(size: 26, weight: FontWeight.w700)),
           Text(
             title,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 12,
+              fontSize: 12.5,
             ),
           ),
         ],
