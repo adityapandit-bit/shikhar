@@ -5,262 +5,197 @@ import '../../core/theme/app_theme.dart';
 
 final _db = Supabase.instance.client;
 
-class _Pick {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Widget Function() next;
+// =========================================================
+// ENTRY POINT: student's assigned programme -> subjects
+// =========================================================
 
-  const _Pick({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.next,
-  });
-}
-
-class _PickScreen extends StatefulWidget {
-  final String title;
-  final String heading;
-  final String emptyText;
-  final Future<List<_Pick>> Function() load;
-
-  const _PickScreen({
-    required this.title,
-    required this.heading,
-    required this.emptyText,
-    required this.load,
-  });
+class StudentTestsHome extends StatefulWidget {
+  const StudentTestsHome({super.key});
 
   @override
-  State<_PickScreen> createState() => _PickScreenState();
+  State<StudentTestsHome> createState() => _StudentTestsHomeState();
 }
 
-class _PickScreenState extends State<_PickScreen> {
-  late Future<List<_Pick>> _future;
+class _StudentTestsHomeState extends State<StudentTestsHome> {
+  bool loading = true;
+  String? error;
+  String programme = '';
+  List<Map<String, dynamic>> subjects = [];
 
   @override
   void initState() {
     super.initState();
-    _future = widget.load();
+    _load();
   }
 
-  Future<void> _reload() async {
-    setState(() => _future = widget.load());
-    await _future;
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+
+    try {
+      final user = _db.auth.currentUser;
+      if (user == null) throw Exception('No active session.');
+
+      final profile = await _db
+          .from('profiles')
+          .select('assigned_class_id, learning_classes(name)')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      if (profile == null) throw Exception('Student profile not found.');
+
+      final classId = profile['assigned_class_id']?.toString();
+
+      if (classId == null || classId.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          programme = 'Not assigned';
+          subjects = [];
+          loading = false;
+        });
+        return;
+      }
+
+      final classData = profile['learning_classes'];
+
+      final subjectData = await _db
+          .from('learning_subjects')
+          .select('id, name')
+          .eq('class_id', classId)
+          .eq('is_active', true)
+          .order('name');
+
+      if (!mounted) return;
+
+      setState(() {
+        programme = classData is Map && classData['name'] != null
+            ? classData['name'].toString()
+            : 'My Programme';
+        subjects = List<Map<String, dynamic>>.from(subjectData);
+        loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          widget.title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: const Text('TEST CORNER'),
+        actions: [
+          IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded)),
+        ],
       ),
       body: AppBackground(
-        child: FutureBuilder<List<_Pick>>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.cyan),
-              );
-            }
-
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    'Could not load.\n${snapshot.error}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textSecondary),
+        child: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? _ErrorView(message: 'Could not load.\n$error', onRetry: _load)
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
+                      children: [
+                        Text(
+                          programme,
+                          style: AppFonts.heading(size: 28, weight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 7),
+                        const Text(
+                          'Pick a subject to see available tests.',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                        ),
+                        const SizedBox(height: 22),
+                        const SectionLabel('SUBJECTS'),
+                        if (programme == 'Not assigned')
+                          const _EmptyCard(
+                            icon: Icons.school_outlined,
+                            title: 'Programme not assigned',
+                            subtitle: 'Ask your administrator to assign your class.',
+                          )
+                        else if (subjects.isEmpty)
+                          const _EmptyCard(
+                            icon: Icons.quiz_outlined,
+                            title: 'No subjects available',
+                            subtitle: 'Tests will appear once subjects are added.',
+                          )
+                        else
+                          ...subjects.map((s) => _subjectCard(s)),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }
+      ),
+    );
+  }
 
-            final items = snapshot.data ?? [];
+  Widget _subjectCard(Map<String, dynamic> s) {
+    final title = s['name']?.toString() ?? 'Subject';
 
-            return RefreshIndicator(
-              color: AppColors.cyan,
-              onRefresh: _reload,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(18),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassCard(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => _TestListScreen(
+                subjectId: s['id'].toString(),
+                subjectName: title,
+              ),
+            ),
+          );
+        },
+        child: Row(
+          children: [
+            Container(
+              height: 48,
+              width: 48,
+              decoration: BoxDecoration(
+                gradient: AppGradients.primary,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Icon(Icons.quiz_outlined, color: Colors.white, size: 23),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.heading,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  Text(title, style: AppFonts.heading(size: 16)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'View published tests',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
                   ),
-                  const SizedBox(height: 20),
-                  if (items.isEmpty)
-                    GlassCard(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        widget.emptyText,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ...items.map((item) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: GlassCard(
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => item.next()),
-                        ),
-                        child: Row(
-                          children: [
-                            _iconTile(item.icon),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.title,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15.5,
-                                    ),
-                                  ),
-                                  if (item.subtitle.isNotEmpty) ...[
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      item.subtitle,
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
-                                        fontSize: 12.5,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              color: AppColors.cyan,
-                              size: 15,
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
                 ],
               ),
-            );
-          },
+            ),
+            const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.textMuted, size: 15),
+          ],
         ),
       ),
     );
   }
 }
 
-Widget _iconTile(IconData icon) {
-  return Container(
-    height: 46,
-    width: 46,
-    decoration: BoxDecoration(
-      gradient: AppGradients.primary,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Icon(icon, color: Colors.white, size: 22),
-  );
-}
-
-/// Entry point: classes -> subjects -> tests
-class StudentTestsHome extends StatelessWidget {
-  const StudentTestsHome({super.key});
-
-  static Future<List<_Pick>> _load() async {
-    final data = await _db
-        .from('learning_classes')
-        .select()
-        .eq('is_active', true)
-        .order('name');
-
-    return List<Map<String, dynamic>>.from(data).map((c) {
-      return _Pick(
-        title: c['name'].toString(),
-        subtitle: 'Open subjects',
-        icon: Icons.school_outlined,
-        next: () => _TestSubjects(
-          classId: c['id'].toString(),
-          className: c['name'].toString(),
-        ),
-      );
-    }).toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _PickScreen(
-      title: 'TEST CORNER',
-      heading: 'Choose your class',
-      emptyText: 'No classes available yet.',
-      load: _load,
-    );
-  }
-}
-
-class _TestSubjects extends StatelessWidget {
-  final String classId;
-  final String className;
-
-  const _TestSubjects({required this.classId, required this.className});
-
-  Future<List<_Pick>> _load() async {
-    final data = await _db
-        .from('learning_subjects')
-        .select()
-        .eq('class_id', classId)
-        .eq('is_active', true)
-        .order('name');
-
-    return List<Map<String, dynamic>>.from(data).map((s) {
-      return _Pick(
-        title: s['name'].toString(),
-        subtitle: 'View tests',
-        icon: Icons.quiz_outlined,
-        next: () => _TestListScreen(
-          subjectId: s['id'].toString(),
-          subjectName: s['name'].toString(),
-        ),
-      );
-    }).toList();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _PickScreen(
-      title: className.toUpperCase(),
-      heading: 'Subjects',
-      emptyText: 'No subjects added yet.',
-      load: _load,
-    );
-  }
-}
+// =========================================================
+// TEST LIST FOR A SUBJECT
+// =========================================================
 
 class _TestListScreen extends StatefulWidget {
   final String subjectId;
   final String subjectName;
 
-  const _TestListScreen({
-    required this.subjectId,
-    required this.subjectName,
-  });
+  const _TestListScreen({required this.subjectId, required this.subjectName});
 
   @override
   State<_TestListScreen> createState() => _TestListScreenState();
@@ -326,7 +261,6 @@ class _TestListScreenState extends State<_TestListScreen> {
       }
 
       if (!mounted) return;
-
       setState(() {
         tests = list;
         loading = false;
@@ -357,109 +291,82 @@ class _TestListScreenState extends State<_TestListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.subjectName.toUpperCase(),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
+      appBar: AppBar(title: Text(widget.subjectName.toUpperCase())),
       body: AppBackground(
         child: loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.cyan),
-              )
+            ? const Center(child: CircularProgressIndicator())
             : error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Could not load tests.\n$error',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  )
+                ? _ErrorView(message: 'Could not load tests.\n$error', onRetry: _load)
                 : RefreshIndicator(
-                    color: AppColors.cyan,
                     onRefresh: _load,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
                       children: [
-                        const Text(
-                          'Tests',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Text(
+                          widget.subjectName,
+                          style: AppFonts.heading(size: 27, weight: FontWeight.w800),
                         ),
                         const SizedBox(height: 20),
+                        SectionLabel('${tests.length} PUBLISHED TESTS'),
                         if (tests.isEmpty)
-                          const GlassCard(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'No tests published yet.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ...tests.map((test) {
-                          final id = test['id'].toString();
-                          final tries = attemptCount[id] ?? 0;
+                          const _EmptyCard(
+                            icon: Icons.quiz_outlined,
+                            title: 'No tests published yet',
+                            subtitle: 'Your teacher has not published a test for this subject.',
+                          )
+                        else
+                          ...tests.map((test) {
+                            final id = test['id'].toString();
+                            final tries = attemptCount[id] ?? 0;
 
-                          final status = tries == 0
-                              ? 'Not attempted'
-                              : 'Best MCQ score: ${bestScore[id]}/${bestTotal[id]}'
-                                  '  •  $tries attempt${tries == 1 ? '' : 's'}';
+                            final status = tries == 0
+                                ? 'Not attempted'
+                                : 'Best: ${bestScore[id]}/${bestTotal[id]} • $tries attempt${tries == 1 ? '' : 's'}';
 
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: GlassCard(
-                              onTap: () => _open(test),
-                              child: Row(
-                                children: [
-                                  _iconTile(Icons.quiz_outlined),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          test['title']?.toString() ??
-                                              'Untitled test',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15.5,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 3),
-                                        Text(
-                                          '${_typeLabel(test)}  •  $status',
-                                          style: const TextStyle(
-                                            color: AppColors.textSecondary,
-                                            fontSize: 12.5,
-                                          ),
-                                        ),
-                                      ],
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: GlassCard(
+                                onTap: () => _open(test),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      height: 46,
+                                      width: 46,
+                                      decoration: BoxDecoration(
+                                        color: AppColors.cyan.withValues(alpha: 0.10),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: const Icon(Icons.assignment_outlined,
+                                          color: AppColors.cyan, size: 22),
                                     ),
-                                  ),
-                                  const Icon(
-                                    Icons.arrow_forward_ios_rounded,
-                                    color: AppColors.cyan,
-                                    size: 15,
-                                  ),
-                                ],
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            test['title']?.toString() ?? 'Untitled test',
+                                            style: AppFonts.heading(size: 15),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${_typeLabel(test)} • $status',
+                                            style: const TextStyle(
+                                              color: AppColors.textSecondary,
+                                              fontSize: 12.3,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const Icon(Icons.arrow_forward_ios_rounded,
+                                        color: AppColors.textMuted, size: 15),
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        }),
+                            );
+                          }),
                       ],
                     ),
                   ),
@@ -467,6 +374,10 @@ class _TestListScreenState extends State<_TestListScreen> {
     );
   }
 }
+
+// =========================================================
+// TAKE TEST
+// =========================================================
 
 class _TakeTestScreen extends StatefulWidget {
   final Map<String, dynamic> test;
@@ -517,7 +428,6 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
       }
 
       if (!mounted) return;
-
       setState(() {
         questions = list;
         loading = false;
@@ -545,19 +455,11 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
-        title: const Text(
-          'Submit test?',
-          style: TextStyle(color: Colors.white),
-        ),
+        title: const Text('Submit test?'),
         content: Text(
           unanswered > 0
               ? '$unanswered question(s) are unanswered. Submit anyway?'
               : 'You answered every question. Submit now?',
-          style: const TextStyle(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -683,8 +585,8 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
             Text(
               'Q$number. ${q['question_text']}',
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
                 fontSize: 15.5,
                 height: 1.4,
               ),
@@ -700,22 +602,20 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                   onTap: () => setState(() => selected[id] = entry.key),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
                       color: isPicked
-                          ? AppColors.violet.withValues(alpha: 0.25)
-                          : AppColors.surface,
+                          ? AppColors.violet.withValues(alpha: 0.10)
+                          : AppColors.surfaceLight,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isPicked ? AppColors.cyan : AppColors.border,
+                        color: isPicked ? AppColors.violet : AppColors.border,
+                        width: isPicked ? 1.4 : 1,
                       ),
                     ),
                     child: Text(
                       '${entry.key.toUpperCase()}.  ${entry.value}',
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: AppColors.textPrimary),
                     ),
                   ),
                 ),
@@ -738,11 +638,10 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Q$number. ${q['question_text']}'
-              '${marks != null ? '  [$marks marks]' : ''}',
+              'Q$number. ${q['question_text']}${marks != null ? '  [$marks marks]' : ''}',
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
                 fontSize: 15.5,
                 height: 1.4,
               ),
@@ -751,7 +650,6 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
             TextField(
               controller: written[id],
               maxLines: 6,
-              style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(
                 hintText: 'Write your answer here...',
                 alignLabelWithHint: true,
@@ -766,30 +664,12 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          (widget.test['title'] ?? 'Test').toString(),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
+      appBar: AppBar(title: Text((widget.test['title'] ?? 'Test').toString())),
       body: AppBackground(
         child: loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.cyan),
-              )
+            ? const Center(child: CircularProgressIndicator())
             : error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Could not load questions.\n$error',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  )
+                ? _ErrorView(message: 'Could not load questions.\n$error', onRetry: _load)
                 : questions.isEmpty
                     ? const Center(
                         child: Text(
@@ -802,9 +682,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                         children: [
                           Text(
                             '${questions.length} questions',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
+                            style: const TextStyle(color: AppColors.textSecondary),
                           ),
                           const SizedBox(height: 14),
                           for (var i = 0; i < questions.length; i++)
@@ -824,6 +702,10 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
     );
   }
 }
+
+// =========================================================
+// RESULT SCREEN
+// =========================================================
 
 class _ResultScreen extends StatelessWidget {
   final String title;
@@ -863,17 +745,15 @@ class _ResultScreen extends StatelessWidget {
             Text(
               'Q$number. ${q['question_text']}',
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
                 height: 1.4,
               ),
             ),
             const SizedBox(height: 10),
             Text(
               'Your answer: ${_optionText(q, picked)}',
-              style: TextStyle(
-                color: isRight ? AppColors.success : AppColors.danger,
-              ),
+              style: TextStyle(color: isRight ? AppColors.success : AppColors.danger),
             ),
             if (!isRight) ...[
               const SizedBox(height: 4),
@@ -902,8 +782,8 @@ class _ResultScreen extends StatelessWidget {
             Text(
               'Q$number. ${q['question_text']}',
               style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
                 height: 1.4,
               ),
             ),
@@ -911,10 +791,10 @@ class _ResultScreen extends StatelessWidget {
             const Text(
               'YOUR ANSWER',
               style: TextStyle(
-                color: AppColors.cyan,
+                color: AppColors.violet,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
+                letterSpacing: 1.1,
               ),
             ),
             const SizedBox(height: 4),
@@ -930,16 +810,13 @@ class _ResultScreen extends StatelessWidget {
                   color: AppColors.success,
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
+                  letterSpacing: 1.1,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 model,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  height: 1.5,
-                ),
+                style: const TextStyle(color: AppColors.textSecondary, height: 1.5),
               ),
             ],
           ],
@@ -953,12 +830,7 @@ class _ResultScreen extends StatelessWidget {
     final percent = total == 0 ? 0 : ((score / total) * 100).round();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'RESULT',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-      ),
+      appBar: AppBar(title: const Text('RESULT')),
       body: AppBackground(
         child: ListView(
           padding: const EdgeInsets.all(18),
@@ -971,15 +843,11 @@ class _ResultScreen extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 14,
-                    ),
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
                   ),
                   const SizedBox(height: 12),
                   ShaderMask(
-                    shaderCallback: (bounds) =>
-                        AppGradients.primary.createShader(bounds),
+                    shaderCallback: (bounds) => AppGradients.primary.createShader(bounds),
                     child: Text(
                       '$score / $total',
                       style: const TextStyle(
@@ -991,35 +859,20 @@ class _ResultScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    total == 0
-                        ? 'Written test submitted'
-                        : 'MCQ score: $percent%',
-                    style: const TextStyle(color: Colors.white),
+                    total == 0 ? 'Written test submitted' : 'MCQ score: $percent%',
+                    style: const TextStyle(color: AppColors.textPrimary),
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Written answers are saved. Compare them with the '
-                    'model answers below.',
+                    'Written answers are saved. Compare them with the model answers below.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 22),
-            const Text(
-              'REVIEW',
-              style: TextStyle(
-                color: AppColors.cyan,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.3,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 12),
+            const SectionLabel('REVIEW'),
             for (var i = 0; i < questions.length; i++)
               questions[i]['question_type'] == 'mcq'
                   ? _mcqResult(i + 1, questions[i])
@@ -1031,6 +884,83 @@ class _ResultScreen extends StatelessWidget {
             ),
             const SizedBox(height: 30),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// =========================================================
+// SHARED WIDGETS
+// =========================================================
+
+class _EmptyCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _EmptyCard({required this.icon, required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Container(
+            height: 54,
+            width: 54,
+            decoration: BoxDecoration(
+              color: AppColors.violet.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(17),
+            ),
+            child: Icon(icon, color: AppColors.violet, size: 26),
+          ),
+          const SizedBox(height: 14),
+          Text(title, textAlign: TextAlign.center, style: AppFonts.heading(size: 16)),
+          const SizedBox(height: 5),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final Future<void> Function() onRetry;
+
+  const _ErrorView({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: GlassCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 34),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
         ),
       ),
     );
