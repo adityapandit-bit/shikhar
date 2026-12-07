@@ -16,13 +16,16 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
   final searchController = TextEditingController();
 
   bool loading = true;
-  List<Map<String, dynamic>> students = [];
+  String? error;
   String query = '';
+
+  List<Map<String, dynamic>> students = [];
+  List<Map<String, dynamic>> classes = [];
 
   @override
   void initState() {
     super.initState();
-    loadStudents();
+    _load();
   }
 
   @override
@@ -31,164 +34,289 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     super.dispose();
   }
 
-  Future<void> loadStudents() async {
-    setState(() => loading = true);
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
 
     try {
-      final data = await supabase
-          .from('students')
-          .select()
-          .order('created_at', ascending: false);
+      final classData = await supabase
+          .from('learning_classes')
+          .select('id, name')
+          .eq('is_active', true)
+          .order('name');
+
+      final studentData = await supabase
+          .from('profiles')
+          .select('id, email, full_name, phone, is_active, assigned_class_id')
+          .eq('role', 'student')
+          .order('email');
 
       if (!mounted) return;
 
       setState(() {
-        students = List<Map<String, dynamic>>.from(data);
+        classes = List<Map<String, dynamic>>.from(classData);
+        students = List<Map<String, dynamic>>.from(studentData);
         loading = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => loading = false);
-      message('Could not load students: $e');
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
     }
   }
 
-  void message(String text) {
+  void _message(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text)),
     );
   }
 
-  List<Map<String, dynamic>> get filtered {
+  String _className(dynamic classId) {
+    if (classId == null) return 'No programme assigned';
+
+    final match = classes.firstWhere(
+      (c) => c['id'].toString() == classId.toString(),
+      orElse: () => <String, dynamic>{},
+    );
+
+    return match['name']?.toString() ?? 'Unknown programme';
+  }
+
+  List<Map<String, dynamic>> get _filtered {
     if (query.trim().isEmpty) return students;
+
     final q = query.trim().toLowerCase();
+
     return students.where((s) {
       final name = (s['full_name'] ?? '').toString().toLowerCase();
       final email = (s['email'] ?? '').toString().toLowerCase();
-      return name.contains(q) || email.contains(q);
+      final cls = _className(s['assigned_class_id']).toLowerCase();
+      return name.contains(q) || email.contains(q) || cls.contains(q);
     }).toList();
   }
 
-  Future<void> showStudentForm({Map<String, dynamic>? student}) async {
-    final nameController =
-        TextEditingController(text: student?['full_name']?.toString() ?? '');
-    final emailController =
-        TextEditingController(text: student?['email']?.toString() ?? '');
-    final phoneController =
-        TextEditingController(text: student?['phone']?.toString() ?? '');
-    final classController =
-        TextEditingController(text: student?['class_name']?.toString() ?? '');
-    final courseController = TextEditingController(
-      text: student?['course_type']?.toString() ?? '',
+  int get _unassigned =>
+      students.where((s) => s['assigned_class_id'] == null).length;
+
+  Future<void> _editStudent(Map<String, dynamic> student) async {
+    final nameController = TextEditingController(
+      text: student['full_name']?.toString() ?? '',
+    );
+    final phoneController = TextEditingController(
+      text: student['phone']?.toString() ?? '',
     );
 
-    final isEditing = student != null;
+    String? classId = student['assigned_class_id']?.toString();
+    bool active = student['is_active'] == true;
 
-    final result = await showDialog<bool>(
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surfaceLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
-        title: Text(
-          isEditing ? 'Edit Student' : 'Add Student',
-          style: const TextStyle(color: Colors.white),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(labelText: 'Full Name'),
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.surfaceLight,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(labelText: 'Email'),
+              title: const Text(
+                'Student details',
+                style: TextStyle(color: Colors.white),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(labelText: 'Phone'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: classController,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Class (example: Class 10)',
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      student['email']?.toString() ?? '',
+                      style: const TextStyle(
+                        color: AppColors.cyan,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: nameController,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: 'Full name',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: phoneController,
+                      keyboardType: TextInputType.phone,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: 'Phone',
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      value: classId,
+                      isExpanded: true,
+                      dropdownColor: AppColors.surfaceLight,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: 'Programme / Class',
+                      ),
+                      items: [
+                        const DropdownMenuItem<String>(
+                          value: null,
+                          child: Text('Not assigned'),
+                        ),
+                        ...classes.map((c) {
+                          return DropdownMenuItem<String>(
+                            value: c['id'].toString(),
+                            child: Text(c['name'].toString()),
+                          );
+                        }),
+                      ],
+                      onChanged: (value) {
+                        setDialogState(() => classId = value);
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: active,
+                      activeThumbColor: AppColors.cyan,
+                      title: const Text(
+                        'Account active',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      subtitle: const Text(
+                        'Turn off to block login',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        setDialogState(() => active = value);
+                      },
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: courseController,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Course Type (example: Board Prep)',
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
                 ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (nameController.text.trim().isEmpty) return;
-              Navigator.pop(dialogContext, true);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
 
-    final payload = {
-      'full_name': nameController.text.trim(),
-      'email': emailController.text.trim(),
-      'phone': phoneController.text.trim(),
-      'class_name': classController.text.trim(),
-      'course_type': courseController.text.trim(),
-    };
+    final name = nameController.text.trim();
+    final phone = phoneController.text.trim();
+    final pickedClass = classId;
+    final isActive = active;
 
     nameController.dispose();
-    emailController.dispose();
     phoneController.dispose();
-    classController.dispose();
-    courseController.dispose();
 
-    if (result != true) return;
+    if (saved != true) return;
 
     try {
-      if (isEditing) {
-        await supabase
-            .from('students')
-            .update(payload)
-            .eq('id', student['id']);
-        message('Student updated');
-      } else {
-        await supabase.from('students').insert(payload);
-        message('Student added');
-      }
-      await loadStudents();
+      await supabase.from('profiles').update({
+        'full_name': name,
+        'phone': phone,
+        'assigned_class_id': pickedClass,
+        'is_active': isActive,
+      }).eq('id', student['id']);
+
+      _message('Student updated');
+      await _load();
     } catch (e) {
-      message('Save failed: $e');
+      _message('Could not save: $e');
     }
   }
 
-  Future<void> deleteStudent(Map<String, dynamic> student) async {
-    final confirm = await showDialog<bool>(
+  Future<void> _quickAssign(Map<String, dynamic> student) async {
+    if (classes.isEmpty) {
+      _message('Add classes first in Manage Chapters.');
+      return;
+    }
+
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColors.surfaceLight,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 6, 20, 14),
+                child: Text(
+                  'Assign programme',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              ...classes.map((c) {
+                final id = c['id'].toString();
+                final isCurrent =
+                    student['assigned_class_id']?.toString() == id;
+
+                return ListTile(
+                  leading: Icon(
+                    isCurrent
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    color: AppColors.cyan,
+                  ),
+                  title: Text(
+                    c['name'].toString(),
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  onTap: () => Navigator.pop(sheetContext, id),
+                );
+              }),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (picked == null) return;
+
+    try {
+      await supabase
+          .from('profiles')
+          .update({'assigned_class_id': picked})
+          .eq('id', student['id']);
+
+      _message('Programme assigned');
+      await _load();
+    } catch (e) {
+      _message('Could not assign: $e');
+    }
+  }
+
+  void _howToAddStudent() {
+    showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surfaceLight,
@@ -196,39 +324,30 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
           borderRadius: BorderRadius.circular(18),
         ),
         title: const Text(
-          'Delete student?',
+          'How to add a student',
           style: TextStyle(color: Colors.white),
         ),
-        content: Text(
-          'This will permanently remove '
-          '${student['full_name'] ?? 'this student'}.',
-          style: const TextStyle(color: AppColors.textSecondary),
+        content: const Text(
+          'Student accounts are created in Supabase:\n\n'
+          '1. Supabase dashboard\n'
+          '2. Authentication, then Users\n'
+          '3. Add user, with email and password\n'
+          '4. Turn on Auto Confirm\n\n'
+          'The student then appears in this list. Assign a programme here '
+          'so that only that content is visible to them.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            height: 1.5,
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppColors.danger),
-            ),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Got it'),
           ),
         ],
       ),
     );
-
-    if (confirm != true) return;
-
-    try {
-      await supabase.from('students').delete().eq('id', student['id']);
-      message('Student deleted');
-      await loadStudents();
-    } catch (e) {
-      message('Delete failed: $e');
-    }
   }
 
   @override
@@ -236,156 +355,291 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'STUDENT MANAGEMENT',
+          'STUDENTS',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            onPressed: loadStudents,
+            tooltip: 'How to add a student',
+            onPressed: _howToAddStudent,
+            icon: const Icon(Icons.help_outline),
+          ),
+          IconButton(
+            onPressed: _load,
             icon: const Icon(Icons.refresh),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showStudentForm(),
-        backgroundColor: AppColors.violet,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add Student'),
       ),
       body: AppBackground(
         child: loading
             ? const Center(
                 child: CircularProgressIndicator(color: AppColors.cyan),
               )
-            : RefreshIndicator(
-                color: AppColors.cyan,
-                onRefresh: loadStudents,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 90),
-                  children: [
-                    Text(
-                      '${students.length} students enrolled',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+            : error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'Could not load students.\n$error',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    GlassCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 2,
-                      ),
-                      child: TextField(
-                        controller: searchController,
-                        style: const TextStyle(color: Colors.white),
-                        decoration: const InputDecoration(
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          filled: false,
-                          hintText: 'Search by name or email',
-                          hintStyle: TextStyle(color: AppColors.textMuted),
-                          prefixIcon: Icon(
-                            Icons.search,
-                            color: AppColors.cyan,
+                  )
+                : RefreshIndicator(
+                    color: AppColors.cyan,
+                    onRefresh: _load,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _statCard(
+                                'Students',
+                                students.length.toString(),
+                                Icons.people_alt_outlined,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _statCard(
+                                'Unassigned',
+                                _unassigned.toString(),
+                                Icons.help_outline,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        GlassCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 2,
+                          ),
+                          child: TextField(
+                            controller: searchController,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              hintText: 'Search name, email or programme',
+                              hintStyle: TextStyle(
+                                color: AppColors.textMuted,
+                              ),
+                              prefixIcon: Icon(
+                                Icons.search,
+                                color: AppColors.cyan,
+                              ),
+                            ),
+                            onChanged: (value) =>
+                                setState(() => query = value),
                           ),
                         ),
-                        onChanged: (value) => setState(() => query = value),
-                      ),
+                        const SizedBox(height: 20),
+                        if (_filtered.isEmpty)
+                          GlassCard(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              children: [
+                                const Text(
+                                  'No student accounts found.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                TextButton(
+                                  onPressed: _howToAddStudent,
+                                  child: const Text(
+                                    'How do I add one?',
+                                    style: TextStyle(color: AppColors.cyan),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          ..._filtered.map(_studentCard),
+                      ],
                     ),
-                    const SizedBox(height: 20),
-                    if (filtered.isEmpty)
-                      const GlassCard(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'No students found.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                      )
-                    else
-                      ...filtered.map(studentCard),
-                  ],
-                ),
-              ),
+                  ),
       ),
     );
   }
 
-  Widget studentCard(Map<String, dynamic> student) {
-    final name = (student['full_name'] ?? '').toString().trim();
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+  Widget _statCard(String title, String value, IconData icon) {
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 34,
+            width: 34,
+            decoration: BoxDecoration(
+              gradient: AppGradients.primary,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, color: Colors.white, size: 17),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-    final details = [
-      student['class_name'],
-      student['course_type'],
-    ].where((e) => e != null && e.toString().trim().isNotEmpty).join(' • ');
+  Widget _studentCard(Map<String, dynamic> student) {
+    final name = (student['full_name'] ?? '').toString().trim();
+    final email = (student['email'] ?? '').toString().trim();
+    final active = student['is_active'] == true;
+    final hasClass = student['assigned_class_id'] != null;
+
+    final display = name.isEmpty ? email : name;
+    final initial = display.isNotEmpty ? display[0].toUpperCase() : '?';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GlassCard(
-        child: Row(
+        onTap: () => _editStudent(student),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 46,
-              width: 46,
-              decoration: BoxDecoration(
-                gradient: AppGradients.primary,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Center(
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
+            Row(
+              children: [
+                Container(
+                  height: 46,
+                  width: 46,
+                  decoration: BoxDecoration(
+                    gradient: AppGradients.primary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(
+                    child: Text(
+                      initial,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        display,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  active ? Icons.check_circle : Icons.block,
+                  color: active ? AppColors.success : AppColors.danger,
+                  size: 20,
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name.isEmpty ? 'Unnamed' : name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: hasClass
+                            ? AppColors.border
+                            : Colors.orangeAccent.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          hasClass
+                              ? Icons.school_outlined
+                              : Icons.warning_amber_rounded,
+                          size: 16,
+                          color: hasClass
+                              ? AppColors.cyan
+                              : Colors.orangeAccent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _className(student['assigned_class_id']),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: hasClass
+                                  ? Colors.white
+                                  : Colors.orangeAccent,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    details.isEmpty
-                        ? (student['email']?.toString() ?? '')
-                        : details,
+                ),
+                const SizedBox(width: 10),
+                TextButton(
+                  onPressed: () => _quickAssign(student),
+                  child: Text(
+                    hasClass ? 'Change' : 'Assign',
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
+                      color: AppColors.cyan,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-              ),
-            ),
-            IconButton(
-              onPressed: () => showStudentForm(student: student),
-              icon: const Icon(
-                Icons.edit_outlined,
-                color: AppColors.cyan,
-              ),
-            ),
-            IconButton(
-              onPressed: () => deleteStudent(student),
-              icon: const Icon(
-                Icons.delete_outline,
-                color: AppColors.danger,
-              ),
+                ),
+              ],
             ),
           ],
         ),
