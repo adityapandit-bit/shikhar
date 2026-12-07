@@ -12,14 +12,13 @@ class _ChatMessage {
   final bool isError;
   final String text;
   final Map<String, dynamic>? proposal;
-  _ProposalState state;
+  _ProposalState state = _ProposalState.pending;
 
   _ChatMessage({
     required this.fromUser,
     required this.text,
     this.isError = false,
     this.proposal,
-    this.state = _ProposalState.pending,
   });
 }
 
