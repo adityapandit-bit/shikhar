@@ -131,7 +131,39 @@ jobs:
         run: flutter pub get
 
       - name: Analyze Dart code
-        run: flutter analyze --no-fatal-infos
+        run: |
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import sys
+
+          proc = subprocess.run(
+              ["flutter", "analyze", "--no-fatal-infos"],
+              text=True,
+              capture_output=True,
+          )
+          output = proc.stdout + proc.stderr
+          print(output)
+
+          pattern = re.compile(
+              r"^\s*(error|warning)\s+[•-]\s+(.*?)\s+[•-]\s+([^:\s]+):(\d+):(\d+)\s+[•-]\s+(\S+)\s*$"
+          )
+          matched = 0
+          for line in output.splitlines():
+              m = pattern.match(line)
+              if m:
+                  matched += 1
+                  level, msg, file_path, line_no, col_no, code = m.groups()
+                  print(
+                      f"::{level} file={file_path},line={line_no},col={col_no},title={code}::{msg}"
+                  )
+
+          if proc.returncode != 0 and matched == 0:
+              for line in [ln.strip() for ln in output.splitlines() if ln.strip()][:20]:
+                  print(f"::error::{line}")
+
+          sys.exit(proc.returncode)
+          PY
 
       - name: Run unit tests
         run: flutter test
