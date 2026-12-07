@@ -3,8 +3,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_widgets.dart';
 
-final _db = Supabase.instance.client;
+SupabaseClient get _db => Supabase.instance.client;
 
 // =========================================================
 // SUBJECTS: ONLY THE STUDENT'S ASSIGNED PROGRAMME
@@ -18,10 +20,11 @@ class StudentClassesScreen extends StatefulWidget {
 }
 
 class _StudentClassesScreenState extends State<StudentClassesScreen> {
-  bool loading = true;
-  String? error;
-  String programme = '';
-  List<Map<String, dynamic>> subjects = [];
+  bool _loading = true;
+  String? _error;
+  String _programme = '';
+  bool _unassigned = false;
+  List<Map<String, dynamic>> _subjects = [];
 
   @override
   void initState() {
@@ -31,13 +34,12 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
 
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      error = null;
+      _loading = true;
+      _error = null;
     });
 
     try {
       final user = _db.auth.currentUser;
-
       if (user == null) {
         throw Exception('No active session.');
       }
@@ -53,20 +55,18 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
       }
 
       final classId = profile['assigned_class_id']?.toString();
-
       if (classId == null || classId.isEmpty) {
         if (!mounted) return;
-
         setState(() {
-          programme = 'Not assigned';
-          subjects = [];
-          loading = false;
+          _programme = 'Not assigned';
+          _unassigned = true;
+          _subjects = [];
+          _loading = false;
         });
         return;
       }
 
       final classData = profile['learning_classes'];
-
       final subjectData = await _db
           .from('learning_subjects')
           .select('id, name, description')
@@ -75,21 +75,19 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
           .order('name');
 
       if (!mounted) return;
-
       setState(() {
-        programme = classData is Map && classData['name'] != null
+        _programme = classData is Map && classData['name'] != null
             ? classData['name'].toString()
             : 'My Programme';
-
-        subjects = List<Map<String, dynamic>>.from(subjectData);
-        loading = false;
+        _unassigned = false;
+        _subjects = List<Map<String, dynamic>>.from(subjectData);
+        _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
-        error = e.toString();
-        loading = false;
+        _error = AppFormatters.friendlyError(e);
+        _loading = false;
       });
     }
   }
@@ -108,11 +106,11 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
         ],
       ),
       body: AppBackground(
-        child: loading
+        child: _loading
             ? const Center(child: CircularProgressIndicator())
-            : error != null
-                ? _ErrorView(
-                    message: 'Could not load your subjects.\n$error',
+            : _error != null
+                ? ErrorStateView(
+                    message: 'Could not load your subjects.\n$_error',
                     onRetry: _load,
                   )
                 : RefreshIndicator(
@@ -122,13 +120,13 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
                       children: [
                         Text(
-                          programme,
+                          _programme,
                           style: AppFonts.heading(
                             size: 28,
                             weight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 6),
                         const Text(
                           'Choose a subject to continue learning.',
                           style: TextStyle(
@@ -138,22 +136,22 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
                         ),
                         const SizedBox(height: 22),
                         const SectionLabel('MY SUBJECTS'),
-                        if (programme == 'Not assigned')
-                          const _EmptyCard(
+                        if (_unassigned)
+                          const EmptyStateCard(
                             icon: Icons.school_outlined,
                             title: 'Programme not assigned',
                             subtitle:
                                 'Ask your administrator to assign your class or programme.',
                           )
-                        else if (subjects.isEmpty)
-                          const _EmptyCard(
+                        else if (_subjects.isEmpty)
+                          const EmptyStateCard(
                             icon: Icons.menu_book_outlined,
                             title: 'No subjects available',
                             subtitle:
                                 'Your programme has no active subjects yet.',
                           )
                         else
-                          ...subjects.map(_subjectCard),
+                          ..._subjects.map(_subjectCard),
                       ],
                     ),
                   ),
@@ -171,18 +169,20 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            MaterialPageRoute<void>(
               builder: (_) => _ChaptersScreen(
                 subjectId: subject['id'].toString(),
                 subjectName: title,
-                programme: programme,
+                programme: _programme,
               ),
             ),
           );
         },
         child: Row(
           children: [
-            _GradientIcon(
+            AppBrandMark(
+              size: 48,
+              radius: 15,
               icon: _subjectIcon(title),
             ),
             const SizedBox(width: 15),
@@ -190,10 +190,7 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: AppFonts.heading(size: 16),
-                  ),
+                  Text(title, style: AppFonts.heading(size: 16)),
                   const SizedBox(height: 4),
                   Text(
                     description.isEmpty
@@ -223,39 +220,37 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
 
   IconData _subjectIcon(String name) {
     final value = name.toLowerCase();
-
-    if (value.contains('math')) {
-      return Icons.calculate_outlined;
-    }
-
+    if (value.contains('math')) return Icons.calculate_outlined;
+    if (value.contains('bio')) return Icons.biotech_outlined;
     if (value.contains('physics') ||
         value.contains('chemistry') ||
         value.contains('science')) {
       return Icons.science_outlined;
     }
-
-    if (value.contains('computer')) {
+    if (value.contains('computer') || value.contains('coding')) {
       return Icons.computer_outlined;
     }
-
     if (value.contains('history') ||
         value.contains('geography') ||
+        value.contains('polity') ||
+        value.contains('civics') ||
         value.contains('social')) {
       return Icons.public_outlined;
     }
-
-    if (value.contains('account')) {
-      return Icons.account_balance_outlined;
-    }
-
+    if (value.contains('account')) return Icons.account_balance_outlined;
     if (value.contains('business') || value.contains('economics')) {
       return Icons.business_center_outlined;
     }
-
-    if (value.contains('english') || value.contains('hindi')) {
+    if (value.contains('english') ||
+        value.contains('hindi') ||
+        value.contains('sanskrit') ||
+        value.contains('writing') ||
+        value.contains('reading')) {
       return Icons.translate_rounded;
     }
-
+    if (value.contains('general') || value.contains('gk')) {
+      return Icons.lightbulb_outline_rounded;
+    }
     return Icons.menu_book_outlined;
   }
 }
@@ -280,9 +275,12 @@ class _ChaptersScreen extends StatefulWidget {
 }
 
 class _ChaptersScreenState extends State<_ChaptersScreen> {
-  bool loading = true;
-  String? error;
-  List<Map<String, dynamic>> chapters = [];
+  final _searchController = TextEditingController();
+
+  bool _loading = true;
+  String? _error;
+  String _query = '';
+  List<Map<String, dynamic>> _chapters = [];
 
   @override
   void initState() {
@@ -290,10 +288,16 @@ class _ChaptersScreenState extends State<_ChaptersScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      error = null;
+      _loading = true;
+      _error = null;
     });
 
     try {
@@ -305,39 +309,50 @@ class _ChaptersScreenState extends State<_ChaptersScreen> {
           .order('chapter_number');
 
       if (!mounted) return;
-
       setState(() {
-        chapters = List<Map<String, dynamic>>.from(data);
-        loading = false;
+        _chapters = List<Map<String, dynamic>>.from(data);
+        _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
-        error = e.toString();
-        loading = false;
+        _error = AppFormatters.friendlyError(e);
+        _loading = false;
       });
     }
   }
 
+  List<Map<String, dynamic>> get _visibleChapters {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return _chapters;
+    return _chapters.where((c) {
+      final haystack =
+          '${c['title'] ?? ''} ${c['description'] ?? ''}'.toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final visible = _visibleChapters;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.subjectName.toUpperCase()),
         actions: [
           IconButton(
+            tooltip: 'Refresh',
             onPressed: _load,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
       body: AppBackground(
-        child: loading
+        child: _loading
             ? const Center(child: CircularProgressIndicator())
-            : error != null
-                ? _ErrorView(
-                    message: 'Could not load chapters.\n$error',
+            : _error != null
+                ? ErrorStateView(
+                    message: 'Could not load chapters.\n$_error',
                     onRetry: _load,
                   )
                 : RefreshIndicator(
@@ -362,19 +377,45 @@ class _ChaptersScreenState extends State<_ChaptersScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        if (_chapters.length > 5) ...[
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: _searchController,
+                            decoration: InputDecoration(
+                              hintText: 'Filter chapters...',
+                              prefixIcon: const Icon(Icons.search_rounded),
+                              suffixIcon: _query.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Clear search',
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        setState(() => _query = '');
+                                      },
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                            ),
+                            onChanged: (v) => setState(() => _query = v),
+                          ),
+                        ],
                         const SizedBox(height: 22),
                         SectionLabel(
-                          '${chapters.length} PUBLISHED CHAPTERS',
+                          '${visible.length} PUBLISHED CHAPTER${visible.length == 1 ? '' : 'S'}',
                         ),
-                        if (chapters.isEmpty)
-                          const _EmptyCard(
+                        if (_chapters.isEmpty)
+                          const EmptyStateCard(
                             icon: Icons.library_books_outlined,
                             title: 'No chapters published',
-                            subtitle:
-                                'Published chapters will appear here.',
+                            subtitle: 'Published chapters will appear here.',
+                          )
+                        else if (visible.isEmpty)
+                          const EmptyStateCard(
+                            icon: Icons.search_off_rounded,
+                            title: 'No matching chapters',
+                            subtitle: 'Try a different keyword.',
                           )
                         else
-                          ...chapters.map(_chapterCard),
+                          ...visible.map(_chapterCard),
                       ],
                     ),
                   ),
@@ -393,7 +434,7 @@ class _ChaptersScreenState extends State<_ChaptersScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            MaterialPageRoute<void>(
               builder: (_) => _ChapterDetailScreen(
                 chapterId: chapter['id'].toString(),
                 chapterTitle: title,
@@ -426,10 +467,7 @@ class _ChaptersScreenState extends State<_ChaptersScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: AppFonts.heading(size: 15.5),
-                  ),
+                  Text(title, style: AppFonts.heading(size: 15.5)),
                   const SizedBox(height: 4),
                   Text(
                     description.isEmpty
@@ -473,16 +511,16 @@ class _ChapterDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<_ChapterDetailScreen> createState() =>
-      _ChapterDetailScreenState();
+  State<_ChapterDetailScreen> createState() => _ChapterDetailScreenState();
 }
 
 class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
-  bool loading = true;
-  String? error;
+  bool _loading = true;
+  String? _error;
+  String? _openingResourceId;
 
-  List<Map<String, dynamic>> topics = [];
-  List<Map<String, dynamic>> resources = [];
+  List<Map<String, dynamic>> _topics = [];
+  List<Map<String, dynamic>> _resources = [];
 
   @override
   void initState() {
@@ -492,53 +530,55 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
 
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      error = null;
+      _loading = true;
+      _error = null;
     });
 
     try {
-      final topicData = await _db
-          .from('learning_topics')
-          .select('id, title, content, topic_order')
-          .eq('chapter_id', widget.chapterId)
-          .eq('is_published', true)
-          .order('topic_order');
-
-      final resourceData = await _db
-          .from('learning_resources')
-          .select(
-            'id, title, description, resource_type, file_path, created_at',
-          )
-          .eq('chapter_id', widget.chapterId)
-          .eq('is_published', true)
-          .order('created_at', ascending: false);
+      final results = await Future.wait<List<Map<String, dynamic>>>([
+        _db
+            .from('learning_topics')
+            .select('id, title, content, topic_order')
+            .eq('chapter_id', widget.chapterId)
+            .eq('is_published', true)
+            .order('topic_order'),
+        _db
+            .from('learning_resources')
+            .select(
+              'id, title, description, resource_type, file_path, created_at',
+            )
+            .eq('chapter_id', widget.chapterId)
+            .eq('is_published', true)
+            .order('created_at', ascending: false),
+      ]);
 
       if (!mounted) return;
-
       setState(() {
-        topics = List<Map<String, dynamic>>.from(topicData);
-        resources = List<Map<String, dynamic>>.from(resourceData);
-        loading = false;
+        _topics = List<Map<String, dynamic>>.from(results[0]);
+        _resources = List<Map<String, dynamic>>.from(results[1]);
+        _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
-
       setState(() {
-        error = e.toString();
-        loading = false;
+        _error = AppFormatters.friendlyError(e);
+        _loading = false;
       });
     }
   }
 
   Future<void> _openResource(Map<String, dynamic> resource) async {
+    if (_openingResourceId != null) return;
+    final id = resource['id'].toString();
+    final path = resource['file_path']?.toString();
+
+    if (path == null || path.isEmpty) {
+      showAppSnackBar(context, 'Resource file is missing.', isError: true);
+      return;
+    }
+
+    setState(() => _openingResourceId = id);
     try {
-      final path = resource['file_path']?.toString();
-
-      if (path == null || path.isEmpty) {
-        _message('Resource file is missing.');
-        return;
-      }
-
       final url = await _db.storage
           .from('learning-resources')
           .createSignedUrl(path, 3600);
@@ -548,20 +588,24 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
         mode: LaunchMode.externalApplication,
       );
 
-      if (!opened) {
-        _message('Could not open this resource.');
+      if (!opened && mounted) {
+        showAppSnackBar(
+          context,
+          'Could not open this resource on your device.',
+          isError: true,
+        );
       }
     } catch (e) {
-      _message('Could not open resource: $e');
+      if (mounted) {
+        showAppSnackBar(
+          context,
+          'Could not open resource: ${AppFormatters.friendlyError(e)}',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingResourceId = null);
     }
-  }
-
-  void _message(String text) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
   }
 
   @override
@@ -571,17 +615,18 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
         title: Text(widget.subjectName.toUpperCase()),
         actions: [
           IconButton(
+            tooltip: 'Refresh',
             onPressed: _load,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
       body: AppBackground(
-        child: loading
+        child: _loading
             ? const Center(child: CircularProgressIndicator())
-            : error != null
-                ? _ErrorView(
-                    message: 'Could not load chapter.\n$error',
+            : _error != null
+                ? ErrorStateView(
+                    message: 'Could not load chapter.\n$_error',
                     onRetry: _load,
                   )
                 : RefreshIndicator(
@@ -597,39 +642,39 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
                             weight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 6),
                         Text(
-                          '${topics.length} topics • '
-                          '${resources.length} resources',
+                          '${_topics.length} topic${_topics.length == 1 ? '' : 's'} • '
+                          '${_resources.length} resource${_resources.length == 1 ? '' : 's'}',
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 13,
                           ),
                         ),
                         const SizedBox(height: 24),
-                        SectionLabel('TOPICS (${topics.length})'),
-                        if (topics.isEmpty)
-                          const _EmptyCard(
+                        SectionLabel('TOPICS (${_topics.length})'),
+                        if (_topics.isEmpty)
+                          const EmptyStateCard(
                             icon: Icons.topic_outlined,
                             title: 'No topics published',
-                            subtitle:
-                                'Published lessons will appear here.',
+                            subtitle: 'Published lessons will appear here.',
                           )
                         else
-                          ...topics.map(_topicCard),
+                          for (var i = 0; i < _topics.length; i++)
+                            _topicCard(i, _topics[i]),
                         const SizedBox(height: 18),
                         SectionLabel(
-                          'NOTES & RESOURCES (${resources.length})',
+                          'NOTES & RESOURCES (${_resources.length})',
                         ),
-                        if (resources.isEmpty)
-                          const _EmptyCard(
+                        if (_resources.isEmpty)
+                          const EmptyStateCard(
                             icon: Icons.folder_open_outlined,
                             title: 'No resources published',
                             subtitle:
                                 'PDFs, worksheets and notes will appear here.',
                           )
                         else
-                          ...resources.map(_resourceCard),
+                          ..._resources.map(_resourceCard),
                       ],
                     ),
                   ),
@@ -637,7 +682,7 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
     );
   }
 
-  Widget _topicCard(Map<String, dynamic> topic) {
+  Widget _topicCard(int index, Map<String, dynamic> topic) {
     final title = topic['title']?.toString() ?? 'Untitled topic';
     final content = topic['content']?.toString().trim() ?? '';
 
@@ -647,10 +692,10 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            MaterialPageRoute<void>(
               builder: (_) => _TopicReadingScreen(
-                title: title,
-                content: content,
+                topics: _topics,
+                initialIndex: index,
                 chapterTitle: widget.chapterTitle,
               ),
             ),
@@ -662,13 +707,17 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
               height: 44,
               width: 44,
               decoration: BoxDecoration(
-                color: AppColors.cyan.withValues(alpha: 0.10),
+                color: AppColors.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: const Icon(
-                Icons.topic_outlined,
-                color: AppColors.cyan,
-                size: 21,
+              child: Center(
+                child: Text(
+                  '${index + 1}',
+                  style: AppFonts.heading(
+                    size: 15,
+                    color: AppColors.primary,
+                  ),
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -704,16 +753,16 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
   }
 
   Widget _resourceCard(Map<String, dynamic> resource) {
+    final id = resource['id'].toString();
     final title = resource['title']?.toString() ?? 'Untitled resource';
-    final description =
-        resource['description']?.toString().trim() ?? '';
-    final type =
-        resource['resource_type']?.toString().toUpperCase() ?? 'PDF';
+    final description = resource['description']?.toString().trim() ?? '';
+    final type = resource['resource_type']?.toString().toUpperCase() ?? 'PDF';
+    final isOpening = _openingResourceId == id;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GlassCard(
-        onTap: () => _openResource(resource),
+        onTap: isOpening ? null : () => _openResource(resource),
         child: Row(
           children: [
             Container(
@@ -748,11 +797,18 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
                 ],
               ),
             ),
-            const Icon(
-              Icons.open_in_new_rounded,
-              color: AppColors.violet,
-              size: 19,
-            ),
+            const SizedBox(width: 8),
+            isOpening
+                ? const SizedBox(
+                    height: 19,
+                    width: 19,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(
+                    Icons.open_in_new_rounded,
+                    color: AppColors.violet,
+                    size: 19,
+                  ),
           ],
         ),
       ),
@@ -761,32 +817,84 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
 }
 
 // =========================================================
-// TOPIC READING SCREEN
+// TOPIC READING SCREEN (WITH FONT SIZE & PREV/NEXT NAV)
 // =========================================================
 
-class _TopicReadingScreen extends StatelessWidget {
-  final String title;
-  final String content;
+class _TopicReadingScreen extends StatefulWidget {
+  final List<Map<String, dynamic>> topics;
+  final int initialIndex;
   final String chapterTitle;
 
   const _TopicReadingScreen({
-    required this.title,
-    required this.content,
+    required this.topics,
+    required this.initialIndex,
     required this.chapterTitle,
   });
 
   @override
+  State<_TopicReadingScreen> createState() => _TopicReadingScreenState();
+}
+
+class _TopicReadingScreenState extends State<_TopicReadingScreen> {
+  final _scrollController = ScrollController();
+  late int _index;
+  double _fontSize = 15.5;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex;
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _goTo(int nextIndex) {
+    if (nextIndex < 0 || nextIndex >= widget.topics.length) return;
+    setState(() => _index = nextIndex);
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final topic = widget.topics[_index];
+    final title = topic['title']?.toString() ?? 'Untitled topic';
+    final content = topic['content']?.toString().trim() ?? '';
+    final hasPrev = _index > 0;
+    final hasNext = _index < widget.topics.length - 1;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('LESSON'),
+        title: Text('LESSON ${_index + 1}/${widget.topics.length}'),
+        actions: [
+          IconButton(
+            tooltip: 'Decrease text size',
+            onPressed: _fontSize <= 13
+                ? null
+                : () => setState(() => _fontSize -= 1.5),
+            icon: const Icon(Icons.text_decrease_rounded),
+          ),
+          IconButton(
+            tooltip: 'Increase text size',
+            onPressed: _fontSize >= 23
+                ? null
+                : () => setState(() => _fontSize += 1.5),
+            icon: const Icon(Icons.text_increase_rounded),
+          ),
+        ],
       ),
       body: AppBackground(
         child: ListView(
+          controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
           children: [
             Text(
-              chapterTitle,
+              widget.chapterTitle,
               style: const TextStyle(
                 color: AppColors.violet,
                 fontSize: 13,
@@ -796,10 +904,7 @@ class _TopicReadingScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               title,
-              style: AppFonts.heading(
-                size: 28,
-                weight: FontWeight.w800,
-              ),
+              style: AppFonts.heading(size: 27, weight: FontWeight.w800),
             ),
             const SizedBox(height: 20),
             GlassCard(
@@ -808,140 +913,36 @@ class _TopicReadingScreen extends StatelessWidget {
                 content.isEmpty
                     ? 'No lesson content has been added yet.'
                     : content,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 15.5,
-                  height: 1.7,
+                  fontSize: _fontSize,
+                  height: 1.72,
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// =========================================================
-// REUSABLE WIDGETS
-// =========================================================
-
-class _GradientIcon extends StatelessWidget {
-  final IconData icon;
-
-  const _GradientIcon({required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 48,
-      width: 48,
-      decoration: BoxDecoration(
-        gradient: AppGradients.primary,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Icon(
-        icon,
-        color: Colors.white,
-        size: 23,
-      ),
-    );
-  }
-}
-
-class _EmptyCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const _EmptyCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Container(
-            height: 54,
-            width: 54,
-            decoration: BoxDecoration(
-              color: AppColors.violet.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: Icon(
-              icon,
-              color: AppColors.violet,
-              size: 26,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppFonts.heading(size: 16),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  final String message;
-  final Future<void> Function() onRetry;
-
-  const _ErrorView({
-    required this.message,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: GlassCard(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.danger,
-                size: 34,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Retry'),
+            if (widget.topics.length > 1) ...[
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: hasPrev ? () => _goTo(_index - 1) : null,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Previous'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: hasNext ? () => _goTo(_index + 1) : null,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: const Text('Next topic'),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
+          ],
         ),
       ),
     );
