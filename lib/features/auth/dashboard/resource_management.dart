@@ -1,6 +1,6 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:file_picker/file_picker.dart';
 
 import '../../../core/theme/app_theme.dart';
 
@@ -12,28 +12,32 @@ class ResourceManagementScreen extends StatefulWidget {
       _ResourceManagementScreenState();
 }
 
-class _ResourceManagementScreenState
-    extends State<ResourceManagementScreen> {
+class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
   final supabase = Supabase.instance.client;
 
   final titleController = TextEditingController();
   final descriptionController = TextEditingController();
 
+  bool loading = true;
+  bool uploading = false;
+  String? error;
+
+  List<Map<String, dynamic>> classes = [];
+  List<Map<String, dynamic>> subjects = [];
   List<Map<String, dynamic>> chapters = [];
   List<Map<String, dynamic>> resources = [];
 
+  String? selectedClassId;
+  String? selectedSubjectId;
   String? selectedChapterId;
   String resourceType = 'pdf';
 
   PlatformFile? selectedFile;
 
-  bool loading = true;
-  bool uploading = false;
-
   @override
   void initState() {
     super.initState();
-    loadChapters();
+    _loadStructure();
   }
 
   @override
@@ -43,32 +47,46 @@ class _ResourceManagementScreenState
     super.dispose();
   }
 
-  Future<void> loadChapters() async {
+  Future<void> _loadStructure() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+
     try {
-      final data = await supabase
+      final c = await supabase
+          .from('learning_classes')
+          .select('id, name')
+          .order('name');
+      final s = await supabase
+          .from('learning_subjects')
+          .select('id, name, class_id')
+          .order('name');
+      final ch = await supabase
           .from('learning_chapters')
-          .select('id, title')
-          .order('created_at', ascending: false);
+          .select('id, title, subject_id, chapter_number')
+          .order('chapter_number');
 
       if (!mounted) return;
 
       setState(() {
-        chapters = List<Map<String, dynamic>>.from(data);
+        classes = List<Map<String, dynamic>>.from(c);
+        subjects = List<Map<String, dynamic>>.from(s);
+        chapters = List<Map<String, dynamic>>.from(ch);
         loading = false;
       });
 
-      if (chapters.isNotEmpty) {
-        selectedChapterId = chapters.first['id'].toString();
-        await loadResources();
-      }
+      if (selectedChapterId != null) await _loadResources();
     } catch (e) {
       if (!mounted) return;
-      setState(() => loading = false);
-      showMessage('Chapters load nahi hue: $e');
+      setState(() {
+        error = e.toString();
+        loading = false;
+      });
     }
   }
 
-  Future<void> loadResources() async {
+  Future<void> _loadResources() async {
     if (selectedChapterId == null) return;
 
     try {
@@ -79,16 +97,26 @@ class _ResourceManagementScreenState
           .order('created_at', ascending: false);
 
       if (!mounted) return;
-
-      setState(() {
-        resources = List<Map<String, dynamic>>.from(data);
-      });
+      setState(() => resources = List<Map<String, dynamic>>.from(data));
     } catch (e) {
-      showMessage('Resources load nahi hue: $e');
+      _message('Could not load resources: $e');
     }
   }
 
-  Future<void> pickPdf() async {
+  List<Map<String, dynamic>> get filteredSubjects => selectedClassId == null
+      ? []
+      : subjects
+          .where((e) => e['class_id'].toString() == selectedClassId)
+          .toList();
+
+  List<Map<String, dynamic>> get filteredChapters =>
+      selectedSubjectId == null
+          ? []
+          : chapters
+              .where((e) => e['subject_id'].toString() == selectedSubjectId)
+              .toList();
+
+  Future<void> _pickPdf() async {
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -98,27 +126,26 @@ class _ResourceManagementScreenState
 
       if (result == null || result.files.isEmpty) return;
 
-      setState(() {
-        selectedFile = result.files.first;
-      });
+      setState(() => selectedFile = result.files.first);
     } catch (e) {
-      showMessage('File select nahi hui: $e');
+      _message('Could not pick file: $e');
     }
   }
 
-  Future<void> uploadResource() async {
+  Future<void> _upload() async {
     if (selectedChapterId == null) {
-      showMessage('Pehle chapter select karo');
+      _message('Select a chapter first');
       return;
     }
 
-    if (titleController.text.trim().isEmpty) {
-      showMessage('Resource ka title likho');
+    final title = titleController.text.trim();
+    if (title.isEmpty) {
+      _message('Enter a resource title');
       return;
     }
 
     if (selectedFile == null || selectedFile!.bytes == null) {
-      showMessage('Pehle PDF select karo');
+      _message('Pick a PDF file');
       return;
     }
 
@@ -127,7 +154,6 @@ class _ResourceManagementScreenState
     try {
       final file = selectedFile!;
       final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-
       final filePath =
           '$selectedChapterId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
 
@@ -142,7 +168,7 @@ class _ResourceManagementScreenState
 
       await supabase.from('learning_resources').insert({
         'chapter_id': selectedChapterId,
-        'title': titleController.text.trim(),
+        'title': title,
         'description': descriptionController.text.trim(),
         'resource_type': resourceType,
         'file_path': filePath,
@@ -153,63 +179,44 @@ class _ResourceManagementScreenState
 
       titleController.clear();
       descriptionController.clear();
-
       setState(() {
         selectedFile = null;
       });
 
-      await loadResources();
-
-      showMessage('PDF successfully upload ho gayi!');
+      await _loadResources();
+      _message('PDF uploaded as draft');
     } catch (e) {
-      showMessage('Upload failed: $e');
+      _message('Upload failed: $e');
     } finally {
-      if (mounted) {
-        setState(() => uploading = false);
-      }
+      if (mounted) setState(() => uploading = false);
     }
   }
 
-  Future<void> togglePublish(Map<String, dynamic> resource) async {
+  Future<void> _togglePublish(Map<String, dynamic> resource) async {
     try {
-      final newStatus = !(resource['is_published'] == true);
-
+      final next = !(resource['is_published'] == true);
       await supabase
           .from('learning_resources')
-          .update({'is_published': newStatus})
-          .eq('id', resource['id']);
-
-      await loadResources();
-
-      showMessage(newStatus ? 'Resource published!' : 'Resource unpublished!');
+          .update({'is_published': next}).eq('id', resource['id']);
+      await _loadResources();
     } catch (e) {
-      showMessage('Update failed: $e');
+      _message('Update failed: $e');
     }
   }
 
-  Future<void> deleteResource(Map<String, dynamic> resource) async {
-    final confirm = await showDialog<bool>(
+  Future<void> _delete(Map<String, dynamic> resource) async {
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceLight,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
-        title: const Text(
-          'Delete Resource?',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: const Text(
-          'Ye PDF permanently delete ho jayegi.',
-          style: TextStyle(color: AppColors.textSecondary),
-        ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete resource?'),
+        content: const Text('The PDF file will be permanently deleted.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text(
               'Delete',
               style: TextStyle(color: AppColors.danger),
@@ -219,284 +226,393 @@ class _ResourceManagementScreenState
       ),
     );
 
-    if (confirm != true) return;
+    if (ok != true) return;
 
     try {
-      await supabase.storage
-          .from('learning-resources')
-          .remove([resource['file_path']]);
+      final path = resource['file_path']?.toString();
+
+      if (path != null && path.isNotEmpty) {
+        await supabase.storage.from('learning-resources').remove([path]);
+      }
 
       await supabase
           .from('learning_resources')
           .delete()
           .eq('id', resource['id']);
 
-      await loadResources();
-
-      showMessage('Resource deleted!');
+      await _loadResources();
+      _message('Resource deleted');
     } catch (e) {
-      showMessage('Delete failed: $e');
+      _message('Delete failed: $e');
     }
   }
 
-  void showMessage(String message) {
+  void _message(String text) {
     if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Resource Management',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: const Text('PDF RESOURCES'),
+        actions: [
+          IconButton(
+            onPressed: _loadStructure,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
       body: AppBackground(
         child: loading
-            ? const Center(
-                child: CircularProgressIndicator(color: AppColors.cyan),
-              )
-            : RefreshIndicator(
-                color: AppColors.cyan,
-                onRefresh: loadChapters,
-                child: ListView(
-                  padding: const EdgeInsets.all(18),
-                  children: [
-                    const Text(
-                      'UPLOAD STUDY MATERIAL',
-                      style: TextStyle(
-                        color: AppColors.cyan,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.5,
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'Could not load.\n$error',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    if (chapters.isEmpty)
-                      const Text(
-                        'Pehle Chapter Management mein chapter banao.',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      )
-                    else
-                      GlassCard(
-                        child: Column(
-                          children: [
-                            DropdownButtonFormField<String>(
-                              value: selectedChapterId,
-                              dropdownColor: AppColors.surfaceLight,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: const InputDecoration(
-                                labelText: 'Select Chapter',
-                              ),
-                              items: chapters.map((chapter) {
-                                return DropdownMenuItem<String>(
-                                  value: chapter['id'].toString(),
-                                  child: Text(chapter['title'].toString()),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                setState(() {
-                                  selectedChapterId = value;
-                                });
-                                loadResources();
-                              },
+                  )
+                : RefreshIndicator(
+                    onRefresh: _loadStructure,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
+                      children: [
+                        Text(
+                          'Upload learning PDFs',
+                          style: AppFonts.heading(
+                            size: 26,
+                            weight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Pick a chapter and upload notes, worksheets or books.',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 22),
+                        const SectionLabel('PROGRAMME'),
+                        _dropdown(
+                          value: selectedClassId,
+                          hint: 'Choose a programme',
+                          items: classes
+                              .map((e) => MapEntry(
+                                  e['id'].toString(), e['name'].toString()))
+                              .toList(),
+                          onChanged: (v) => setState(() {
+                            selectedClassId = v;
+                            selectedSubjectId = null;
+                            selectedChapterId = null;
+                            resources = [];
+                          }),
+                        ),
+                        const SizedBox(height: 14),
+                        const SectionLabel('SUBJECT'),
+                        _dropdown(
+                          value: selectedSubjectId,
+                          hint: selectedClassId == null
+                              ? 'Select a programme first'
+                              : 'Choose a subject',
+                          items: filteredSubjects
+                              .map((e) => MapEntry(
+                                  e['id'].toString(), e['name'].toString()))
+                              .toList(),
+                          onChanged: selectedClassId == null
+                              ? null
+                              : (v) => setState(() {
+                                    selectedSubjectId = v;
+                                    selectedChapterId = null;
+                                    resources = [];
+                                  }),
+                        ),
+                        const SizedBox(height: 14),
+                        const SectionLabel('CHAPTER'),
+                        _dropdown(
+                          value: selectedChapterId,
+                          hint: selectedSubjectId == null
+                              ? 'Select a subject first'
+                              : 'Choose a chapter',
+                          items: filteredChapters
+                              .map((e) => MapEntry(
+                                  e['id'].toString(), e['title'].toString()))
+                              .toList(),
+                          onChanged: selectedSubjectId == null
+                              ? null
+                              : (v) {
+                                  setState(() {
+                                    selectedChapterId = v;
+                                    resources = [];
+                                  });
+                                  _loadResources();
+                                },
+                        ),
+                        const SizedBox(height: 26),
+                        if (selectedChapterId == null)
+                          const GlassCard(
+                            padding: EdgeInsets.all(22),
+                            child: Text(
+                              'Select a chapter to upload or manage PDFs.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: AppColors.textSecondary),
                             ),
-                            const SizedBox(height: 14),
-                            TextField(
-                              controller: titleController,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: const InputDecoration(
-                                labelText: 'Resource Title',
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            TextField(
-                              controller: descriptionController,
-                              style: const TextStyle(color: Colors.white),
-                              maxLines: 3,
-                              decoration: const InputDecoration(
-                                labelText: 'Description',
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            DropdownButtonFormField<String>(
-                              value: resourceType,
-                              dropdownColor: AppColors.surfaceLight,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: const InputDecoration(
-                                labelText: 'Resource Type',
-                              ),
-                              items: const [
-                                DropdownMenuItem(
-                                  value: 'pdf',
-                                  child: Text('PDF'),
+                          )
+                        else ...[
+                          const SectionLabel('NEW UPLOAD'),
+                          GlassCard(
+                            padding: const EdgeInsets.all(18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextField(
+                                  controller: titleController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Resource title',
+                                  ),
                                 ),
-                                DropdownMenuItem(
-                                  value: 'notes',
-                                  child: Text('Notes'),
+                                const SizedBox(height: 14),
+                                TextField(
+                                  controller: descriptionController,
+                                  maxLines: 2,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Description (optional)',
+                                  ),
                                 ),
-                                DropdownMenuItem(
-                                  value: 'worksheet',
-                                  child: Text('Worksheet'),
+                                const SizedBox(height: 14),
+                                _typeDropdown(),
+                                const SizedBox(height: 14),
+                                OutlinedButton.icon(
+                                  onPressed: _pickPdf,
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf,
+                                    color: AppColors.danger,
+                                  ),
+                                  label: Text(
+                                    selectedFile == null
+                                        ? 'Choose PDF from device'
+                                        : selectedFile!.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                                DropdownMenuItem(
-                                  value: 'book',
-                                  child: Text('Book'),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'other',
-                                  child: Text('Other'),
+                                const SizedBox(height: 16),
+                                GradientButton(
+                                  label: 'UPLOAD PDF',
+                                  icon: Icons.cloud_upload_outlined,
+                                  isLoading: uploading,
+                                  onPressed: uploading ? null : _upload,
                                 ),
                               ],
-                              onChanged: (value) {
-                                if (value != null) {
-                                  setState(() => resourceType = value);
-                                }
-                              },
                             ),
-                            const SizedBox(height: 18),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton.icon(
-                                onPressed: pickPdf,
-                                icon: const Icon(Icons.picture_as_pdf),
-                                label: Text(
-                                  selectedFile == null
-                                      ? 'Choose PDF from Device'
-                                      : selectedFile!.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.cyan,
-                                  side: BorderSide(
-                                    color: AppColors.cyan
-                                        .withValues(alpha: 0.6),
-                                  ),
-                                  padding: const EdgeInsets.all(16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            GradientButton(
-                              label: 'UPLOAD RESOURCE',
-                              isLoading: uploading,
-                              onPressed: uploading ? null : uploadResource,
-                            ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 32),
-                    const Text(
-                      'UPLOADED RESOURCES',
-                      style: TextStyle(
-                        color: AppColors.cyan,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    if (resources.isEmpty)
-                      const Text(
-                        'Abhi koi resource upload nahi hua.',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                    ...resources.map((resource) {
-                      final published = resource['is_published'] == true;
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: GlassCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    height: 44,
-                                    width: 44,
-                                    decoration: BoxDecoration(
-                                      gradient: AppGradients.primary,
-                                      borderRadius:
-                                          BorderRadius.circular(13),
-                                    ),
-                                    child: const Icon(
-                                      Icons.picture_as_pdf,
-                                      color: Colors.white,
-                                      size: 22,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      resource['title'] ?? 'Untitled',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                resource['description'] ?? '',
-                                style: const TextStyle(
+                          ),
+                          const SizedBox(height: 26),
+                          SectionLabel(
+                              'UPLOADED RESOURCES (${resources.length})'),
+                          if (resources.isEmpty)
+                            const GlassCard(
+                              padding: EdgeInsets.all(22),
+                              child: Text(
+                                'No PDFs uploaded for this chapter yet.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
                                   color: AppColors.textSecondary,
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  Text(
-                                    published ? 'Published' : 'Draft',
-                                    style: TextStyle(
-                                      color: published
-                                          ? AppColors.success
-                                          : Colors.orangeAccent,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  IconButton(
-                                    tooltip: published
-                                        ? 'Unpublish'
-                                        : 'Publish',
-                                    onPressed: () => togglePublish(resource),
-                                    icon: Icon(
-                                      published
-                                          ? Icons.visibility
-                                          : Icons.visibility_off,
-                                      color: AppColors.cyan,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Delete',
-                                    onPressed: () => deleteResource(resource),
-                                    icon: const Icon(
-                                      Icons.delete_outline,
-                                      color: AppColors.danger,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                            )
+                          else
+                            ...resources.map(_resourceCard),
+                        ],
+                      ],
+                    ),
+                  ),
+      ),
+    );
+  }
+
+  Widget _dropdown({
+    required String? value,
+    required String hint,
+    required List<MapEntry<String, String>> items,
+    required ValueChanged<String?>? onChanged,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          isExpanded: true,
+          hint: Text(
+            hint,
+            style: const TextStyle(color: AppColors.textMuted),
+          ),
+          dropdownColor: Colors.white,
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 15,
+          ),
+          items: items.map((e) {
+            return DropdownMenuItem<String>(
+              value: e.key,
+              child: Text(e.value, overflow: TextOverflow.ellipsis),
+            );
+          }).toList(),
+          onChanged: onChanged,
+        ),
+      ),
+    );
+  }
+
+  Widget _typeDropdown() {
+    const types = <String, String>{
+      'pdf': 'PDF',
+      'notes': 'Notes',
+      'worksheet': 'Worksheet',
+      'book': 'Book',
+      'other': 'Other',
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: resourceType,
+          isExpanded: true,
+          dropdownColor: Colors.white,
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 15,
+          ),
+          items: types.entries
+              .map((e) => DropdownMenuItem<String>(
+                    value: e.key,
+                    child: Text(e.value),
+                  ))
+              .toList(),
+          onChanged: (v) {
+            if (v != null) setState(() => resourceType = v);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _resourceCard(Map<String, dynamic> resource) {
+    final published = resource['is_published'] == true;
+    final color = published ? AppColors.success : AppColors.warning;
+    final type = (resource['resource_type'] ?? 'pdf')
+        .toString()
+        .toUpperCase();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  height: 42,
+                  width: 42,
+                  decoration: BoxDecoration(
+                    color: AppColors.danger.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(
+                    Icons.picture_as_pdf,
+                    color: AppColors.danger,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        resource['title']?.toString() ?? 'Untitled',
+                        style: AppFonts.heading(size: 15),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        type,
+                        style: const TextStyle(
+                          color: AppColors.violet,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 1,
                         ),
-                      );
-                    }),
-                  ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if ((resource['description'] ?? '')
+                .toString()
+                .trim()
+                .isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                resource['description'].toString(),
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
                 ),
               ),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Icon(
+                  published ? Icons.public : Icons.lock_outline,
+                  size: 14,
+                  color: color,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  published ? 'Published' : 'Draft',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: published ? 'Unpublish' : 'Publish',
+                  onPressed: () => _togglePublish(resource),
+                  icon: Icon(
+                    published ? Icons.visibility : Icons.visibility_off,
+                    color: AppColors.violet,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Delete',
+                  onPressed: () => _delete(resource),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: AppColors.danger,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
