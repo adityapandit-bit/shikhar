@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/auth/auth_gate.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../ai/ai_assistant_screen.dart';
 import '../../students/student_management.dart';
 import 'chapter_management.dart';
 import 'resource_management.dart';
@@ -96,7 +97,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       body: AppBackground(
         child: SafeArea(
           child: RefreshIndicator(
-            color: AppColors.cyan,
+            color: AppColors.violet,
             onRefresh: _loadStats,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -118,21 +119,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'SHIKHAR ADMIN',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.2,
-                              fontSize: 16,
-                            ),
+                            style: AppFonts.heading(size: 16),
                           ),
-                          SizedBox(height: 2),
-                          Text(
+                          const Text(
                             'Manage learning, students and tests',
                             style: TextStyle(
                               color: AppColors.textSecondary,
@@ -148,13 +143,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                const Text(
+                Text(
                   'Dashboard',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: AppFonts.heading(size: 28, weight: FontWeight.w900),
                 ),
                 const SizedBox(height: 6),
                 const Text(
@@ -188,6 +179,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           title: 'Subjects',
                           value: _fmt(subjects),
                           icon: Icons.menu_book_outlined,
+                          accent: AppColors.cyan,
                         ),
                         StatCard(
                           title: 'Chapters',
@@ -254,7 +246,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   'Generate content, read data, ask before saving',
                   Icons.auto_awesome_outlined,
                   AppColors.violet,
-                  () => _comingSoon('SHIKHAR AI'),
+                  () => _open(const AiAssistantScreen()),
                 ),
                 _menuCard(
                   'Announcements',
@@ -267,7 +259,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 const Center(
                   child: Text(
                     'SHIKHAR • Learn • Grow • Achieve',
-                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -313,14 +308,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
+                  Text(title, style: AppFonts.heading(size: 15)),
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
