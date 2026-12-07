@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_widgets.dart';
 
-class _Msg {
+enum _ProposalState { pending, saving, saved, dismissed }
+
+class _ChatMessage {
   final bool fromUser;
+  final bool isError;
   final String text;
   final Map<String, dynamic>? proposal;
-  String state; // pending, saving, saved, dismissed
+  _ProposalState state = _ProposalState.pending;
 
-  _Msg({
+  _ChatMessage({
     required this.fromUser,
     required this.text,
+    this.isError = false,
     this.proposal,
-    this.state = 'pending',
   });
 }
 
@@ -25,74 +30,93 @@ class AiAssistantScreen extends StatefulWidget {
 }
 
 class _AiAssistantScreenState extends State<AiAssistantScreen> {
-  final supabase = Supabase.instance.client;
-  final inputController = TextEditingController();
-  final scrollController = ScrollController();
+  SupabaseClient get _supabase => Supabase.instance.client;
 
-  final List<_Msg> messages = [];
-  bool sending = false;
+  final _inputController = TextEditingController();
+  final _scrollController = ScrollController();
 
-  static const suggestions = [
-    'Class 10 Maths mein kitne chapters draft hain?',
-    'Kaun se chapters mein abhi koi test nahi hai?',
-    'Polynomials ke 4 topics likho',
-    'Polynomials ka practice test banao, 10 MCQ + 10 written',
+  final List<_ChatMessage> _messages = [];
+  bool _sending = false;
+
+  static const List<String> _suggestions = [
+    'How many draft chapters are in Maths for my assigned programme?',
+    'Which chapters do not have a practice test yet?',
+    'Write 4 lesson topics for Polynomials',
+    'Create a Polynomials practice test: 10 MCQ + 5 written',
   ];
 
   @override
   void dispose() {
-    inputController.dispose();
-    scrollController.dispose();
+    _inputController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
   void _scrollDown() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!scrollController.hasClients) return;
-      scrollController.animateTo(
-        scrollController.position.maxScrollExtent,
+      if (!_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
     });
   }
 
-  void _toast(String text) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  Future<void> _startNewChat() async {
+    if (_sending || _messages.isEmpty) return;
+
+    final hasPending = _messages.any(
+      (m) => m.proposal != null && m.state == _ProposalState.pending,
+    );
+
+    if (hasPending) {
+      final confirmed = await showConfirmDialog(
+        context,
+        title: 'Start a new chat?',
+        message:
+            'You have an unsaved AI draft in this conversation. Clearing it will discard the preview.',
+        confirmLabel: 'Clear chat',
+        destructive: true,
+      );
+      if (!confirmed || !mounted) return;
+    }
+
+    setState(() => _messages.clear());
   }
 
   Future<void> _send([String? preset]) async {
-    final text = (preset ?? inputController.text).trim();
-    if (text.isEmpty || sending) return;
+    final text = (preset ?? _inputController.text).trim();
+    if (text.isEmpty || _sending) return;
 
     setState(() {
-      messages.add(_Msg(fromUser: true, text: text));
-      sending = true;
-      inputController.clear();
+      _messages.add(_ChatMessage(fromUser: true, text: text));
+      _sending = true;
+      _inputController.clear();
     });
     _scrollDown();
 
     try {
-      final history = messages
-          .where((m) => m.text.trim().isNotEmpty)
-          .map((m) => {
-                'role': m.fromUser ? 'user' : 'assistant',
-                'text': m.text,
-              })
+      // Exclude local error bubbles so the assistant never sees synthetic errors.
+      final history = _messages
+          .where((m) => !m.isError && m.text.trim().isNotEmpty)
+          .map(
+            (m) => {
+              'role': m.fromUser ? 'user' : 'assistant',
+              'text': m.text,
+            },
+          )
           .toList();
 
-      final res = await supabase.functions.invoke(
+      final res = await _supabase.functions.invoke(
         'shikhar-ai',
         body: {'messages': history},
       );
 
       final data = res.data;
-
       if (data is! Map) {
-        throw Exception('Unexpected reply from server');
+        throw Exception('Unexpected reply from server.');
       }
-
       if (data['error'] != null) {
         throw Exception(data['error'].toString());
       }
@@ -100,24 +124,29 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       final proposal = data['proposal'] is Map
           ? Map<String, dynamic>.from(data['proposal'] as Map)
           : null;
+      final reply = (data['reply'] ?? '').toString().trim();
 
       if (!mounted) return;
       setState(() {
-        messages.add(_Msg(
-          fromUser: false,
-          text: (data['reply'] ?? '').toString(),
-          proposal: proposal,
-        ));
-        sending = false;
+        _messages.add(
+          _ChatMessage(
+            fromUser: false,
+            text: reply.isEmpty && proposal != null
+                ? 'Here is a draft preview ready for your review.'
+                : reply,
+            proposal: proposal,
+          ),
+        );
+        _sending = false;
       });
     } on FunctionException catch (e) {
-      final d = e.details;
-      final msg = d is Map && d['error'] != null
-          ? d['error'].toString()
-          : 'Server error ${e.status}';
-      _addError(msg);
+      final details = e.details;
+      final message = details is Map && details['error'] != null
+          ? details['error'].toString()
+          : 'Server error (${e.status}). Please try again.';
+      _addError(message);
     } catch (e) {
-      _addError(e.toString());
+      _addError(AppFormatters.friendlyError(e));
     }
 
     _scrollDown();
@@ -126,124 +155,162 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   void _addError(String msg) {
     if (!mounted) return;
     setState(() {
-      messages.add(_Msg(fromUser: false, text: 'Error: $msg'));
-      sending = false;
+      _messages.add(
+        _ChatMessage(
+          fromUser: false,
+          isError: true,
+          text: msg,
+        ),
+      );
+      _sending = false;
     });
   }
 
   // ---------------------------------------------------------
-  // SAVE (only after admin confirms)
+  // SAVE PROPOSAL AS DRAFT (ONLY AFTER ADMIN CONFIRMS)
   // ---------------------------------------------------------
 
-  Future<void> _confirmSave(_Msg msg) async {
-    final p = msg.proposal;
-    if (p == null || msg.state != 'pending') return;
+  Future<void> _confirmSave(_ChatMessage msg) async {
+    final proposal = msg.proposal;
+    if (proposal == null || msg.state != _ProposalState.pending) return;
 
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Save karun?'),
-        content: Text(
-          '${p['summary'] ?? ''}\n\nYeh sab DRAFT ke roop mein save hoga. '
-          'Students ko tab dikhega jab tum publish karoge.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Nahi'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Haan, save karo'),
-          ),
-        ],
-      ),
+    final summary = (proposal['summary'] ?? '').toString().trim();
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Save as draft?',
+      message: '${summary.isNotEmpty ? '$summary\n\n' : ''}'
+          'Everything will be saved as a DRAFT. Students will only see it after you publish it.',
+      confirmLabel: 'Save draft',
     );
+    if (!ok || !mounted) return;
 
-    if (ok != true) return;
-
-    setState(() => msg.state = 'saving');
+    setState(() => msg.state = _ProposalState.saving);
 
     try {
-      Map<String, dynamic> details;
+      final type = proposal['type']?.toString();
+      final Map<String, dynamic> details;
+      final String destination;
 
-      if (p['type'] == 'add_topics') {
-        details = await _saveTopics(p);
-      } else if (p['type'] == 'add_test') {
-        details = await _saveTest(p);
+      if (type == 'add_topics') {
+        details = await _saveTopics(proposal);
+        destination = 'Lesson Topics';
+      } else if (type == 'add_test') {
+        details = await _saveTest(proposal);
+        destination = 'Test Corner';
       } else {
-        throw Exception('Unknown proposal type');
+        throw Exception('Unsupported proposal type: $type');
       }
 
+      var auditFailed = false;
       try {
-        await supabase.from('ai_audit_log').insert({
-          'action': p['type'],
-          'summary': (p['summary'] ?? '').toString(),
+        await _supabase.from('ai_audit_log').insert({
+          'action': type,
+          'summary': summary,
           'details': details,
         });
       } catch (_) {
-        _toast('Saved, but audit log write failed.');
+        auditFailed = true;
       }
 
       if (!mounted) return;
-      setState(() => msg.state = 'saved');
-      _toast('Saved as draft');
+      setState(() => msg.state = _ProposalState.saved);
+      showAppSnackBar(
+        context,
+        auditFailed
+            ? 'Saved as draft in $destination (audit log write skipped).'
+            : 'Saved as draft. Review and publish in $destination.',
+        isSuccess: true,
+      );
     } catch (e) {
       if (!mounted) return;
-      setState(() => msg.state = 'pending');
-      _toast('Save failed: $e');
+      setState(() => msg.state = _ProposalState.pending);
+      showAppSnackBar(
+        context,
+        'Save failed: ${AppFormatters.friendlyError(e)}',
+        isError: true,
+      );
     }
+  }
+
+  List<Map<String, dynamic>> _mapList(Object? raw) {
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+  }
+
+  Map<String, dynamic> _mapOrEmpty(Object? raw) {
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return const {};
   }
 
   Future<Map<String, dynamic>> _saveTopics(Map<String, dynamic> p) async {
     final chapterId = p['chapter_id'];
+    if (chapterId == null) {
+      throw Exception('Missing chapter_id in AI proposal.');
+    }
+
+    final topics = _mapList(p['topics']);
+    if (topics.isEmpty) {
+      throw Exception('The AI proposal contains no topics to save.');
+    }
 
     final existing = List<Map<String, dynamic>>.from(
-      await supabase
+      await _supabase
           .from('learning_topics')
           .select('topic_order')
           .eq('chapter_id', chapterId),
     );
-
-    var next = 1;
-    for (final r in existing) {
-      final n = (r['topic_order'] as num?)?.toInt() ?? 0;
-      if (n >= next) next = n + 1;
-    }
-
-    final topics = List<Map<String, dynamic>>.from(
-      (p['topics'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
-    );
+    final nextOrder = AppFormatters.nextOrderNumber(existing, 'topic_order');
 
     final rows = <Map<String, dynamic>>[];
     for (var i = 0; i < topics.length; i++) {
+      final title = (topics[i]['title'] ?? '').toString().trim();
+      final content = (topics[i]['content'] ?? '').toString().trim();
+      if (title.isEmpty) continue;
       rows.add({
         'chapter_id': chapterId,
-        'title': topics[i]['title'],
-        'content': topics[i]['content'],
-        'topic_order': next + i,
+        'title': title,
+        'content': content,
+        'topic_order': nextOrder + rows.length,
         'is_published': false,
       });
     }
 
-    await supabase.from('learning_topics').insert(rows);
+    if (rows.isEmpty) {
+      throw Exception('No valid topic titles found in proposal.');
+    }
+
+    await _supabase.from('learning_topics').insert(rows);
 
     return {
       'chapter_id': chapterId,
       'chapter_title': p['chapter_title'],
-      'topic_titles': topics.map((t) => t['title']).toList(),
+      'topic_titles': rows.map((t) => t['title']).toList(),
     };
   }
 
   Future<Map<String, dynamic>> _saveTest(Map<String, dynamic> p) async {
-    final test = await supabase
+    final subjectId = p['subject_id'];
+    final title = (p['title'] ?? '').toString().trim();
+    if (subjectId == null || title.isEmpty) {
+      throw Exception('Missing subject or title in AI test proposal.');
+    }
+
+    final questions = _mapList(p['questions']);
+    if (questions.isEmpty) {
+      throw Exception('The AI test proposal contains no questions.');
+    }
+
+    final test = await _supabase
         .from('learning_tests')
         .insert({
-          'subject_id': p['subject_id'],
+          'subject_id': subjectId,
           'chapter_id': p['chapter_id'],
-          'title': p['title'],
-          'description': p['description'],
-          'test_type': p['test_type'],
+          'title': title,
+          'description': (p['description'] ?? '').toString().trim(),
+          'test_type': (p['test_type'] ?? 'practice').toString().trim(),
           'is_published': false,
         })
         .select('id')
@@ -252,44 +319,44 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     final testId = test['id'];
 
     try {
-      final qs = List<Map<String, dynamic>>.from(
-        (p['questions'] as List).map((e) => Map<String, dynamic>.from(e as Map)),
-      );
-
       final rows = <Map<String, dynamic>>[];
-
-      for (var i = 0; i < qs.length; i++) {
-        final q = qs[i];
-        final isMcq = q['type'] == 'mcq';
-        final o = isMcq ? Map<String, dynamic>.from(q['options'] as Map) : null;
+      for (var i = 0; i < questions.length; i++) {
+        final q = questions[i];
+        final isMcq = q['type']?.toString().toLowerCase() == 'mcq';
+        final options = isMcq ? _mapOrEmpty(q['options']) : const <String, dynamic>{};
+        final correct =
+            isMcq ? AppFormatters.normalizeMcqOption(q['correct']) : null;
 
         rows.add({
           'test_id': testId,
           'question_type': isMcq ? 'mcq' : 'written',
-          'question_text': q['text'],
+          'question_text': (q['text'] ?? '').toString().trim(),
           'question_order': i + 1,
-          'option_a': o?['a'],
-          'option_b': o?['b'],
-          'option_c': o?['c'],
-          'option_d': o?['d'],
-          'correct_option': isMcq ? q['correct'] : null,
-          'model_answer': isMcq ? null : q['model_answer'],
-          'marks': q['marks'] ?? 1,
+          'option_a': isMcq ? (options['a'] ?? '').toString() : null,
+          'option_b': isMcq ? (options['b'] ?? '').toString() : null,
+          'option_c': isMcq ? (options['c'] ?? '').toString() : null,
+          'option_d': isMcq ? (options['d'] ?? '').toString() : null,
+          'correct_option': correct,
+          'model_answer':
+              isMcq ? null : (q['model_answer'] ?? '').toString().trim(),
+          'marks': AppFormatters.parseMarks(q['marks']),
         });
       }
 
-      await supabase.from('test_questions').insert(rows);
+      await _supabase.from('test_questions').insert(rows);
 
       return {
         'test_id': testId,
-        'title': p['title'],
+        'title': title,
         'subject': p['subject_name'],
         'chapter': p['chapter_title'],
         'questions': rows.length,
       };
-    } catch (e) {
-      // do not leave an empty test behind
-      await supabase.from('learning_tests').delete().eq('id', testId);
+    } catch (_) {
+      // Do not leave an empty orphan test behind.
+      try {
+        await _supabase.from('learning_tests').delete().eq('id', testId);
+      } catch (_) {}
       rethrow;
     }
   }
@@ -306,9 +373,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         actions: [
           IconButton(
             tooltip: 'New chat',
-            onPressed: sending
-                ? null
-                : () => setState(() => messages.clear()),
+            onPressed: _sending || _messages.isEmpty ? null : _startNewChat,
             icon: const Icon(Icons.add_comment_outlined),
           ),
         ],
@@ -317,15 +382,15 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         child: Column(
           children: [
             Expanded(
-              child: messages.isEmpty
+              child: _messages.isEmpty
                   ? _welcome()
                   : ListView.builder(
-                      controller: scrollController,
+                      controller: _scrollController,
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      itemCount: messages.length + (sending ? 1 : 0),
+                      itemCount: _messages.length + (_sending ? 1 : 0),
                       itemBuilder: (context, i) {
-                        if (i == messages.length) return _typing();
-                        return _bubble(messages[i]);
+                        if (i == _messages.length) return _typing();
+                        return _bubble(_messages[i]);
                       },
                     ),
             ),
@@ -340,27 +405,29 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const SizedBox(height: 10),
-        Container(
-          height: 56,
-          width: 56,
-          decoration: BoxDecoration(
-            gradient: AppGradients.primary,
-            borderRadius: BorderRadius.circular(18),
+        const SizedBox(height: 8),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: AppBrandMark(
+            size: 56,
+            radius: 18,
+            icon: Icons.auto_awesome,
+            glow: true,
           ),
-          child: const Icon(Icons.auto_awesome, color: Colors.white),
         ),
         const SizedBox(height: 16),
-        Text('SHIKHAR AI', style: AppFonts.heading(size: 26, weight: FontWeight.w800)),
+        Text(
+          'SHIKHAR AI',
+          style: AppFonts.heading(size: 26, weight: FontWeight.w800),
+        ),
         const SizedBox(height: 8),
         const Text(
-          'App ka data pucho ya content banwao. Kuch bhi save karne se '
-          'pehle main preview dikhaunga aur tumse "Save karun?" poochunga.',
+          'Query your syllabus data or generate draft topics and tests. Every change is shown as a preview first and only saved as a draft after you confirm.',
           style: TextStyle(color: AppColors.textSecondary, height: 1.5),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
         const SectionLabel('TRY ASKING'),
-        ...suggestions.map(
+        ..._suggestions.map(
           (s) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: GlassCard(
@@ -377,8 +444,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                       ),
                     ),
                   ),
-                  const Icon(Icons.north_east_rounded,
-                      size: 16, color: AppColors.violet),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    Icons.north_east_rounded,
+                    size: 16,
+                    color: AppColors.violet,
+                  ),
                 ],
               ),
             ),
@@ -393,16 +464,34 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       alignment: Alignment.centerLeft,
       child: Padding(
         padding: EdgeInsets.only(bottom: 12),
-        child: SizedBox(
-          height: 22,
-          width: 22,
-          child: CircularProgressIndicator(strokeWidth: 2),
+        child: GlassCard(
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          radius: 16,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 16,
+                width: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              SizedBox(width: 10),
+              Text(
+                'Thinking...',
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _bubble(_Msg m) {
+  Widget _bubble(_ChatMessage m) {
     if (m.fromUser) {
       return Align(
         alignment: Alignment.centerRight,
@@ -415,7 +504,46 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           ),
           child: SelectableText(
             m.text,
-            style: const TextStyle(color: Colors.white, height: 1.4),
+            style: const TextStyle(color: Colors.white, height: 1.45),
+          ),
+        ),
+      );
+    }
+
+    if (m.isError) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 14, right: 24),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.danger.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.danger.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                color: AppColors.danger,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: SelectableText(
+                  m.text,
+                  style: const TextStyle(
+                    color: AppColors.danger,
+                    fontSize: 13.5,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -424,20 +552,21 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14, right: 24),
+        margin: const EdgeInsets.only(bottom: 14, right: 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GlassCard(
-              padding: const EdgeInsets.all(14),
-              child: SelectableText(
-                m.text,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  height: 1.5,
+            if (m.text.isNotEmpty)
+              GlassCard(
+                padding: const EdgeInsets.all(14),
+                child: SelectableText(
+                  m.text,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    height: 1.5,
+                  ),
                 ),
               ),
-            ),
             if (m.proposal != null) ...[
               const SizedBox(height: 10),
               _proposalCard(m),
@@ -448,7 +577,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
-  Widget _proposalCard(_Msg m) {
+  Widget _proposalCard(_ChatMessage m) {
     final p = m.proposal!;
     final isTest = p['type'] == 'add_test';
 
@@ -460,15 +589,18 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.fact_check_outlined,
-                  color: AppColors.violet, size: 20),
+              const Icon(
+                Icons.fact_check_outlined,
+                color: AppColors.violet,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               Text(
                 isTest ? 'PREVIEW: NEW TEST' : 'PREVIEW: NEW TOPICS',
                 style: const TextStyle(
                   color: AppColors.violet,
                   fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                  fontSize: 11.5,
                   letterSpacing: 1.1,
                 ),
               ),
@@ -484,34 +616,33 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   }
 
   List<Widget> _topicsPreview(Map<String, dynamic> p) {
-    final topics = (p['topics'] as List?) ?? [];
+    final topics = _mapList(p['topics']);
 
     return [
       Text(
-        'Chapter: ${p['chapter_title']}',
+        'Chapter: ${p['chapter_title'] ?? 'Untitled chapter'}',
         style: AppFonts.heading(size: 15),
       ),
       const SizedBox(height: 4),
       Text(
-        '${topics.length} topics (draft)',
+        '${topics.length} topic${topics.length == 1 ? '' : 's'} (draft)',
         style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
       ),
       const SizedBox(height: 8),
-      ...topics.map((t) {
-        final tm = Map<String, dynamic>.from(t as Map);
-        return ExpansionTile(
+      ...topics.map(
+        (tm) => ExpansionTile(
           tilePadding: EdgeInsets.zero,
           shape: const Border(),
           collapsedShape: const Border(),
           title: Text(
-            tm['title'].toString(),
+            (tm['title'] ?? 'Untitled topic').toString(),
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
           ),
           childrenPadding: const EdgeInsets.only(bottom: 10),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SelectableText(
-              tm['content'].toString(),
+              (tm['content'] ?? '').toString(),
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
@@ -519,25 +650,27 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               ),
             ),
           ],
-        );
-      }),
+        ),
+      ),
     ];
   }
 
   List<Widget> _testPreview(Map<String, dynamic> p) {
-    final qs = ((p['questions'] as List?) ?? [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    final mcq = qs.where((q) => q['type'] == 'mcq').length;
+    final qs = _mapList(p['questions']);
+    final mcq =
+        qs.where((q) => q['type']?.toString().toLowerCase() == 'mcq').length;
     final written = qs.length - mcq;
 
     return [
-      Text(p['title'].toString(), style: AppFonts.heading(size: 15)),
+      Text(
+        (p['title'] ?? 'Untitled test').toString(),
+        style: AppFonts.heading(size: 15),
+      ),
       const SizedBox(height: 4),
       Text(
-        '${p['subject_name']}'
+        '${p['subject_name'] ?? 'Subject'}'
         '${p['chapter_title'] != null ? ' • ${p['chapter_title']}' : ''}'
-        ' • ${p['test_type']}',
+        ' • ${AppFormatters.formatTestType(p['test_type'])}',
         style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
       ),
       const SizedBox(height: 4),
@@ -551,7 +684,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         shape: const Border(),
         collapsedShape: const Border(),
         title: const Text(
-          'Check all questions and answers',
+          'Review all questions and answers',
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
         childrenPadding: const EdgeInsets.only(bottom: 10),
@@ -564,9 +697,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   }
 
   Widget _questionPreview(int n, Map<String, dynamic> q) {
-    final isMcq = q['type'] == 'mcq';
-    final o = isMcq ? Map<String, dynamic>.from(q['options'] as Map) : null;
-    final correct = (q['correct'] ?? '').toString();
+    final isMcq = q['type']?.toString().toLowerCase() == 'mcq';
+    final options = isMcq ? _mapOrEmpty(q['options']) : const <String, dynamic>{};
+    final correct = AppFormatters.normalizeMcqOption(q['correct']);
+    final marks = AppFormatters.parseMarks(q['marks']);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -574,26 +708,25 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SelectableText(
-            'Q$n. ${q['text']}  [${q['marks']}]',
+            'Q$n. ${q['text'] ?? ''}  [$marks mark${marks == 1 ? '' : 's'}]',
             style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4),
           ),
           const SizedBox(height: 4),
           if (isMcq) ...[
-            for (final k in ['a', 'b', 'c', 'd'])
+            for (final k in const ['a', 'b', 'c', 'd'])
               Text(
-                '${k.toUpperCase()}. ${o![k]}${k == correct ? '   ✓ correct' : ''}',
+                '${k.toUpperCase()}. ${options[k] ?? ''}${k == correct ? '  ✓ correct' : ''}',
                 style: TextStyle(
                   color: k == correct
                       ? AppColors.success
                       : AppColors.textSecondary,
                   fontSize: 13,
-                  fontWeight:
-                      k == correct ? FontWeight.w700 : FontWeight.w400,
+                  fontWeight: k == correct ? FontWeight.w700 : FontWeight.w400,
                 ),
               ),
           ] else
             SelectableText(
-              'Model answer: ${q['model_answer']}',
+              'Model answer: ${q['model_answer'] ?? 'None provided'}',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
@@ -605,59 +738,50 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     );
   }
 
-  Widget _actions(_Msg m) {
-    if (m.state == 'saved') {
-      return const Row(
-        children: [
-          Icon(Icons.check_circle, color: AppColors.success, size: 18),
-          SizedBox(width: 6),
-          Text(
-            'Saved as draft',
-            style: TextStyle(
-              color: AppColors.success,
-              fontWeight: FontWeight.w600,
+  Widget _actions(_ChatMessage m) {
+    switch (m.state) {
+      case _ProposalState.saved:
+        return const StatusBadge(
+          label: 'Saved as draft',
+          color: AppColors.success,
+          icon: Icons.check_circle_rounded,
+        );
+      case _ProposalState.dismissed:
+        return const Text(
+          'Discarded — nothing was saved.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+        );
+      case _ProposalState.saving:
+        return const Row(
+          children: [
+            SizedBox(
+              height: 18,
+              width: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
-          ),
-        ],
-      );
+            SizedBox(width: 10),
+            Text('Saving draft...'),
+          ],
+        );
+      case _ProposalState.pending:
+        return Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: () => _confirmSave(m),
+                icon: const Icon(Icons.save_outlined, size: 18),
+                label: const Text('Save as draft'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            OutlinedButton(
+              onPressed: () =>
+                  setState(() => m.state = _ProposalState.dismissed),
+              child: const Text('Discard'),
+            ),
+          ],
+        );
     }
-
-    if (m.state == 'dismissed') {
-      return const Text(
-        'Cancelled, kuch save nahi hua.',
-        style: TextStyle(color: AppColors.textSecondary),
-      );
-    }
-
-    if (m.state == 'saving') {
-      return const Row(
-        children: [
-          SizedBox(
-            height: 18,
-            width: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          SizedBox(width: 10),
-          Text('Saving...'),
-        ],
-      );
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: ElevatedButton(
-            onPressed: () => _confirmSave(m),
-            child: const Text('Save karun?'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        OutlinedButton(
-          onPressed: () => setState(() => m.state = 'dismissed'),
-          child: const Text('Cancel'),
-        ),
-      ],
-    );
   }
 
   Widget _inputBar() {
@@ -666,7 +790,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: Row(
@@ -674,12 +798,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           children: [
             Expanded(
               child: TextField(
-                controller: inputController,
+                controller: _inputController,
                 minLines: 1,
                 maxLines: 5,
                 textInputAction: TextInputAction.newline,
                 decoration: const InputDecoration(
-                  hintText: 'Kuch bhi pucho ya banwao...',
+                  hintText: 'Ask a question or generate draft content...',
                 ),
               ),
             ),
@@ -688,11 +812,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               height: 48,
               width: 48,
               decoration: BoxDecoration(
-                gradient: AppGradients.primary,
+                gradient: _sending
+                    ? const LinearGradient(
+                        colors: [Color(0xFFCFCDE0), Color(0xFFCFCDE0)],
+                      )
+                    : AppGradients.primary,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: IconButton(
-                onPressed: sending ? null : _send,
+                tooltip: 'Send',
+                onPressed: _sending ? null : _send,
                 icon: const Icon(Icons.send_rounded, color: Colors.white),
               ),
             ),

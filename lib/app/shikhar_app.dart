@@ -4,15 +4,18 @@ import '../core/auth/auth_gate.dart';
 import '../core/theme/app_theme.dart';
 
 class ShikharApp extends StatelessWidget {
-  const ShikharApp({super.key});
+  final String? startupError;
+
+  const ShikharApp({super.key, this.startupError});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SHIKHAR',
       debugShowCheckedModeBanner: false,
-     theme: AppTheme.light, 
-      home: const AuthGate(),
+      theme: AppTheme.light,
+      themeMode: ThemeMode.light,
+      home: AuthGate(startupError: startupError),
     );
   }
 }
