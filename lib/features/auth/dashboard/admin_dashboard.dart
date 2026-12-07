@@ -39,9 +39,23 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
+  Future<int?> _studentCount() async {
+    try {
+      final data = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('role', 'student');
+      return (data as List).length;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _loadStats() async {
+    setState(() => loadingStats = true);
+
     final results = await Future.wait([
-      _count('students'),
+      _studentCount(),
       _count('learning_classes'),
       _count('learning_subjects'),
       _count('learning_chapters'),
@@ -82,24 +96,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
     if (mounted) _loadStats();
   }
 
-  void _handleTap(String title) {
-    if (title == 'Manage Students') {
-      _open(const StudentManagementScreen());
-    } else if (title == 'Manage Chapters') {
-      _open(const ChapterManagementScreen());
-    } else if (title == 'Manage Topics') {
-      _open(const TopicManagementScreen());
-    } else if (title == 'Manage Content') {
-      _open(const ResourceManagementScreen());
-    } else {
-      _message('$title module will be connected next.');
-    }
-  }
-
   void _message(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+  }
+
+  void _comingSoon(String title) {
+    _message('$title module will be connected next.');
   }
 
   @override
@@ -110,287 +114,199 @@ class _AdminDashboardState extends State<AdminDashboard> {
           child: RefreshIndicator(
             color: AppColors.cyan,
             onRefresh: _loadStats,
-            child: SingleChildScrollView(
+            child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'SHIKHAR ADMIN',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.5,
-                            fontSize: 16,
-                          ),
-                        ),
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      height: 44,
+                      width: 44,
+                      decoration: BoxDecoration(
+                        gradient: AppGradients.primary,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      _circleIcon(
-                        Icons.refresh_rounded,
-                        onTap: _loadStats,
+                      child: const Icon(
+                        Icons.admin_panel_settings_outlined,
+                        color: Colors.white,
+                        size: 23,
                       ),
-                      const SizedBox(width: 10),
-                      _circleIcon(
-                        Icons.notifications_none_rounded,
-                        onTap: () =>
-                            _message('Announcements module coming next.'),
-                      ),
-                      const SizedBox(width: 10),
-                      _circleIcon(
-                        Icons.logout_rounded,
-                        onTap: _logout,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'Welcome back, Admin!',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      fontWeight: FontWeight.bold,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Manage your learning platform from one place.',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 26),
-                  _sectionTitle('OVERVIEW'),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final columns = constraints.maxWidth > 650 ? 4 : 2;
-
-                      return GridView.count(
-                        crossAxisCount: columns,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.35,
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _StatCard(
-                            title: 'Students',
-                            value: _fmt(students),
-                            icon: Icons.people_alt_outlined,
+                          Text(
+                            'SHIKHAR ADMIN',
+                            style: TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.2,
+                              fontSize: 16,
+                            ),
                           ),
-                          _StatCard(
-                            title: 'Classes',
-                            value: _fmt(classes),
-                            icon: Icons.school_outlined,
-                          ),
-                          _StatCard(
-                            title: 'Subjects',
-                            value: _fmt(subjects),
-                            icon: Icons.menu_book_outlined,
-                          ),
-                          _StatCard(
-                            title: 'Chapters',
-                            value: _fmt(chapters),
-                            icon: Icons.library_books_outlined,
+                          SizedBox(height: 2),
+                          Text(
+                            'Manage learning, students and tests',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 28),
-                  _sectionTitle('ACADEMIC PROGRAMS'),
-                  _menuCard(
-                    'Classes 7, 8 & 9',
-                    'School tuition',
-                    Icons.school_outlined,
-                  ),
-                  _menuCard(
-                    'Classes 10, 11 & 12',
-                    'Board preparation',
-                    Icons.menu_book_outlined,
-                  ),
-                  _menuCard(
-                    'NDA Preparation',
-                    'Defence entrance preparation',
-                    Icons.shield_outlined,
-                  ),
-                  _menuCard(
-                    'SAT Preparation',
-                    'International exam preparation',
-                    Icons.public_rounded,
-                  ),
-                  const SizedBox(height: 28),
-                  _sectionTitle('MANAGEMENT'),
-                  _menuCard(
-                    'Manage Students',
-                    'Add and manage student records',
-                    Icons.people_outline,
-                  ),
-                  _menuCard(
-                    'Manage Chapters',
-                    'Create and publish chapters',
-                    Icons.library_books_outlined,
-                  ),
-                  _menuCard(
-                    'Manage Topics',
-                    'Add lessons and topic content',
-                    Icons.topic_outlined,
-                  ),
-                  _menuCard(
-                    'Manage Content',
-                    'Notes, PDFs and learning material',
-                    Icons.folder_open_outlined,
-                  ),
-                  _menuCard(
-                    'Tests & Assignments',
-                    'Create and manage assessments',
-                    Icons.assignment_outlined,
-                  ),
-                  _menuCard(
-                    'Announcements',
-                    'Share important updates',
-                    Icons.campaign_outlined,
-                  ),
-                  const SizedBox(height: 28),
-                  const Center(
-                    child: Text(
-                      'SHIKHAR • Learn • Grow • Achieve',
-                      style: TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
                       ),
                     ),
+                    _topIcon(
+                      Icons.refresh_rounded,
+                      onTap: _loadStats,
+                    ),
+                    const SizedBox(width: 8),
+                    _topIcon(
+                      Icons.logout_rounded,
+                      onTap: _logout,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Dashboard',
+                  style: TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
                   ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Everything organised in one place.',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 22),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth > 650 ? 4 : 2;
 
-  Widget _circleIcon(IconData icon, {required VoidCallback onTap}) {
-    return GlassCard(
-      padding: const EdgeInsets.all(10),
-      onTap: onTap,
-      child: Icon(icon, color: Colors.white, size: 20),
-    );
-  }
-
-  Widget _sectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Text(
-        title,
-        style: const TextStyle(
-          color: AppColors.cyan,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.4,
-          fontSize: 13,
-        ),
-      ),
-    );
-  }
-
-  Widget _menuCard(String title, String subtitle, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 11),
-      child: GlassCard(
-        onTap: () => _handleTap(title),
-        child: Row(
-          children: [
-            Container(
-              height: 46,
-              width: 46,
-              decoration: BoxDecoration(
-                gradient: AppGradients.primary,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: Colors.white, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
+                    return GridView.count(
+                      crossAxisCount: columns,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1.25,
+                      children: [
+                        StatCard(
+                          title: 'Students',
+                          value: _fmt(students),
+                          icon: Icons.people_alt_outlined,
+                        ),
+                        StatCard(
+                          title: 'Programmes',
+                          value: _fmt(classes),
+                          icon: Icons.school_outlined,
+                          accent: AppColors.violet,
+                        ),
+                        StatCard(
+                          title: 'Subjects',
+                          value: _fmt(subjects),
+                          icon: Icons.menu_book_outlined,
+                        ),
+                        StatCard(
+                          title: 'Chapters',
+                          value: _fmt(chapters),
+                          icon: Icons.library_books_outlined,
+                          accent: AppColors.success,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 28),
+                const SectionLabel('MAIN ACTIONS'),
+                _primaryActions(),
+                const SizedBox(height: 28),
+                const SectionLabel('STUDENT OPERATIONS'),
+                _menuCard(
+                  title: 'Students & Access',
+                  subtitle: 'Assign programme, edit profile and block access',
+                  icon: Icons.people_outline,
+                  color: AppColors.cyan,
+                  onTap: () => _open(const StudentManagementScreen()),
+                ),
+                _menuCard(
+                  title: 'Progress & Reports',
+                  subtitle: 'Scores, attempts and progress reset requests',
+                  icon: Icons.insights_outlined,
+                  color: AppColors.success,
+                  onTap: () => _comingSoon('Progress & Reports'),
+                ),
+                const SizedBox(height: 16),
+                const SectionLabel('ACADEMICS'),
+                _menuCard(
+                  title: 'Programme Structure',
+                  subtitle: 'Classes, subjects and chapters',
+                  icon: Icons.account_tree_outlined,
+                  color: AppColors.violet,
+                  onTap: () => _open(const ChapterManagementScreen()),
+                ),
+                _menuCard(
+                  title: 'Lesson Topics',
+                  subtitle: 'Add topic notes and explanations',
+                  icon: Icons.topic_outlined,
+                  color: AppColors.cyan,
+                  onTap: () => _open(const TopicManagementScreen()),
+                ),
+                _menuCard(
+                  title: 'PDF Resources',
+                  subtitle: 'Upload notes, worksheets and books',
+                  icon: Icons.picture_as_pdf_outlined,
+                  color: AppColors.danger,
+                  onTap: () => _open(const ResourceManagementScreen()),
+                ),
+                const SizedBox(height: 16),
+                const SectionLabel('ASSESSMENTS'),
+                _menuCard(
+                  title: 'Test Corner',
+                  subtitle: 'Create MCQ and written tests',
+                  icon: Icons.assignment_outlined,
+                  color: AppColors.violet,
+                  onTap: () => _comingSoon('Test Corner'),
+                ),
+                _menuCard(
+                  title: 'Question Bank',
+                  subtitle: 'Manage generated and teacher-added questions',
+                  icon: Icons.quiz_outlined,
+                  color: AppColors.cyan,
+                  onTap: () => _comingSoon('Question Bank'),
+                ),
+                const SizedBox(height: 16),
+                const SectionLabel('AI & COMMUNICATION'),
+                _menuCard(
+                  title: 'SHIKHAR AI',
+                  subtitle:
+                      'Generate content, read app data and ask Save karun?',
+                  icon: Icons.auto_awesome_outlined,
+                  color: AppColors.violet,
+                  onTap: () => _comingSoon('SHIKHAR AI'),
+                ),
+                _menuCard(
+                  title: 'Announcements',
+                  subtitle: 'Share important updates with students',
+                  icon: Icons.campaign_outlined,
+                  color: AppColors.warning,
+                  onTap: () => _comingSoon('Announcements'),
+                ),
+                const SizedBox(height: 28),
+                const Center(
+                  child: Text(
+                    'SHIKHAR • Learn • Grow • Achieve',
+                    style: TextStyle(
+                      color: AppColors.textMuted,
+                      fontSize: 12,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: AppColors.cyan,
-              size: 15,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-
-  const _StatCard({
-    required this.title,
-    required this.value,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            height: 36,
-            width: 36,
-            decoration: BoxDecoration(
-              gradient: AppGradients.primary,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(icon, color: Colors.white, size: 18),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          Text(
-            title,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+                
