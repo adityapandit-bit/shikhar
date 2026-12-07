@@ -30,22 +30,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
     _loadStats();
   }
 
-  Future<int?> _count(String table) async {
+  Future<int?> _count(String table, {bool onlyStudents = false}) async {
     try {
-      final data = await supabase.from(table).select('id');
-      return (data as List).length;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<int?> _studentCount() async {
-    try {
-      final data = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('role', 'student');
-      return (data as List).length;
+      final List data = onlyStudents
+          ? await supabase.from(table).select('id').eq('role', 'student')
+          : await supabase.from(table).select('id');
+      return data.length;
     } catch (_) {
       return null;
     }
@@ -55,7 +45,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     setState(() => loadingStats = true);
 
     final results = await Future.wait([
-      _studentCount(),
+      _count('profiles', onlyStudents: true),
       _count('learning_classes'),
       _count('learning_subjects'),
       _count('learning_chapters'),
@@ -79,9 +69,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   Future<void> _logout() async {
     await supabase.auth.signOut();
-
     if (!mounted) return;
-
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const AuthGate()),
       (route) => false,
@@ -96,14 +84,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
     if (mounted) _loadStats();
   }
 
-  void _message(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
-
   void _comingSoon(String title) {
-    _message('$title module will be connected next.');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$title module will be connected next.')),
+    );
   }
 
   @override
@@ -158,15 +142,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         ],
                       ),
                     ),
-                    _topIcon(
-                      Icons.refresh_rounded,
-                      onTap: _loadStats,
-                    ),
+                    _topIcon(Icons.refresh_rounded, _loadStats),
                     const SizedBox(width: 8),
-                    _topIcon(
-                      Icons.logout_rounded,
-                      onTap: _logout,
-                    ),
+                    _topIcon(Icons.logout_rounded, _logout),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -181,16 +159,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 const SizedBox(height: 6),
                 const Text(
                   'Everything organised in one place.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 22),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final columns = constraints.maxWidth > 650 ? 4 : 2;
-
                     return GridView.count(
                       crossAxisCount: columns,
                       shrinkWrap: true,
@@ -226,87 +200,146 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   },
                 ),
                 const SizedBox(height: 28),
-                const SectionLabel('MAIN ACTIONS'),
-                _primaryActions(),
-                const SizedBox(height: 28),
-                const SectionLabel('STUDENT OPERATIONS'),
+                const SectionLabel('STUDENTS'),
                 _menuCard(
-                  title: 'Students & Access',
-                  subtitle: 'Assign programme, edit profile and block access',
-                  icon: Icons.people_outline,
-                  color: AppColors.cyan,
-                  onTap: () => _open(const StudentManagementScreen()),
+                  'Students & Access',
+                  'Assign programme, edit profile, block access',
+                  Icons.people_outline,
+                  AppColors.cyan,
+                  () => _open(const StudentManagementScreen()),
                 ),
                 _menuCard(
-                  title: 'Progress & Reports',
-                  subtitle: 'Scores, attempts and progress reset requests',
-                  icon: Icons.insights_outlined,
-                  color: AppColors.success,
-                  onTap: () => _comingSoon('Progress & Reports'),
+                  'Progress & Reports',
+                  'Scores, attempts and reset requests',
+                  Icons.insights_outlined,
+                  AppColors.success,
+                  () => _comingSoon('Progress & Reports'),
                 ),
                 const SizedBox(height: 16),
                 const SectionLabel('ACADEMICS'),
                 _menuCard(
-                  title: 'Programme Structure',
-                  subtitle: 'Classes, subjects and chapters',
-                  icon: Icons.account_tree_outlined,
-                  color: AppColors.violet,
-                  onTap: () => _open(const ChapterManagementScreen()),
+                  'Programme Structure',
+                  'Classes, subjects and chapters',
+                  Icons.account_tree_outlined,
+                  AppColors.violet,
+                  () => _open(const ChapterManagementScreen()),
                 ),
                 _menuCard(
-                  title: 'Lesson Topics',
-                  subtitle: 'Add topic notes and explanations',
-                  icon: Icons.topic_outlined,
-                  color: AppColors.cyan,
-                  onTap: () => _open(const TopicManagementScreen()),
+                  'Lesson Topics',
+                  'Topic notes and explanations',
+                  Icons.topic_outlined,
+                  AppColors.cyan,
+                  () => _open(const TopicManagementScreen()),
                 ),
                 _menuCard(
-                  title: 'PDF Resources',
-                  subtitle: 'Upload notes, worksheets and books',
-                  icon: Icons.picture_as_pdf_outlined,
-                  color: AppColors.danger,
-                  onTap: () => _open(const ResourceManagementScreen()),
+                  'PDF Resources',
+                  'Notes, worksheets and books',
+                  Icons.picture_as_pdf_outlined,
+                  AppColors.danger,
+                  () => _open(const ResourceManagementScreen()),
                 ),
                 const SizedBox(height: 16),
                 const SectionLabel('ASSESSMENTS'),
                 _menuCard(
-                  title: 'Test Corner',
-                  subtitle: 'Create MCQ and written tests',
-                  icon: Icons.assignment_outlined,
-                  color: AppColors.violet,
-                  onTap: () => _comingSoon('Test Corner'),
-                ),
-                _menuCard(
-                  title: 'Question Bank',
-                  subtitle: 'Manage generated and teacher-added questions',
-                  icon: Icons.quiz_outlined,
-                  color: AppColors.cyan,
-                  onTap: () => _comingSoon('Question Bank'),
+                  'Test Corner',
+                  'MCQ and written tests',
+                  Icons.assignment_outlined,
+                  AppColors.violet,
+                  () => _comingSoon('Test Corner'),
                 ),
                 const SizedBox(height: 16),
                 const SectionLabel('AI & COMMUNICATION'),
                 _menuCard(
-                  title: 'SHIKHAR AI',
-                  subtitle:
-                      'Generate content, read app data and ask Save karun?',
-                  icon: Icons.auto_awesome_outlined,
-                  color: AppColors.violet,
-                  onTap: () => _comingSoon('SHIKHAR AI'),
+                  'SHIKHAR AI',
+                  'Generate content, read data, ask before saving',
+                  Icons.auto_awesome_outlined,
+                  AppColors.violet,
+                  () => _comingSoon('SHIKHAR AI'),
                 ),
                 _menuCard(
-                  title: 'Announcements',
-                  subtitle: 'Share important updates with students',
-                  icon: Icons.campaign_outlined,
-                  color: AppColors.warning,
-                  onTap: () => _comingSoon('Announcements'),
+                  'Announcements',
+                  'Share updates with students',
+                  Icons.campaign_outlined,
+                  AppColors.warning,
+                  () => _comingSoon('Announcements'),
                 ),
                 const SizedBox(height: 28),
                 const Center(
                   child: Text(
                     'SHIKHAR • Learn • Grow • Achieve',
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _topIcon(IconData icon, VoidCallback onTap) {
+    return GlassCard(
+      padding: const EdgeInsets.all(10),
+      onTap: onTap,
+      child: Icon(icon, color: AppColors.textSecondary, size: 20),
+    );
+  }
+
+  Widget _menuCard(
+    String title,
+    String subtitle,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 11),
+      child: GlassCard(
+        onTap: onTap,
+        child: Row(
+          children: [
+            Container(
+              height: 46,
+              width: 46,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
                     ),
                   ),
-                
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: AppColors.textMuted,
+              size: 15,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
