@@ -11,7 +11,7 @@ class ShikharApp extends StatelessWidget {
     return MaterialApp(
       title: 'SHIKHAR',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
+     theme: AppTheme.light, 
       home: const AuthGate(),
     );
   }
