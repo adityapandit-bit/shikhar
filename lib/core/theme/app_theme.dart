@@ -51,14 +51,11 @@ class AppTheme {
     ),
     background: ShikharPalette.lightBackground,
     surface: ShikharPalette.lightSurface,
-    surfaceMuted: ShikharPalette.lightSurfaceMuted,
     textPrimary: ShikharPalette.lightTextPrimary,
     textSecondary: ShikharPalette.lightTextSecondary,
     textMuted: ShikharPalette.lightTextMuted,
     border: ShikharPalette.lightBorder,
     primary: ShikharPalette.lightPrimary,
-    primaryLight: ShikharPalette.lightPrimaryLight,
-    outline: ShikharPalette.lightPrimary,
     focusedRing: ShikharPalette.lightPrimary,
     inverseSurface: ShikharPalette.lightTextPrimary,
     onInverseSurface: ShikharPalette.lightBackground,
@@ -78,14 +75,11 @@ class AppTheme {
     ),
     background: ShikharPalette.darkBackground,
     surface: ShikharPalette.darkSurface,
-    surfaceMuted: ShikharPalette.darkSurfaceMuted,
     textPrimary: ShikharPalette.darkTextPrimary,
     textSecondary: ShikharPalette.darkTextSecondary,
     textMuted: ShikharPalette.darkTextMuted,
     border: ShikharPalette.darkBorder,
     primary: ShikharPalette.darkPrimary,
-    primaryLight: ShikharPalette.darkPrimaryLight,
-    outline: ShikharPalette.darkPrimary,
     focusedRing: ShikharPalette.darkPrimary,
     inverseSurface: ShikharPalette.darkSurfaceMuted,
     onInverseSurface: ShikharPalette.darkTextPrimary,
@@ -274,14 +268,11 @@ class _ThemePalette {
     required this.scheme,
     required this.background,
     required this.surface,
-    required this.surfaceMuted,
     required this.textPrimary,
     required this.textSecondary,
     required this.textMuted,
     required this.border,
     required this.primary,
-    required this.primaryLight,
-    required this.outline,
     required this.focusedRing,
     required this.inverseSurface,
     required this.onInverseSurface,
@@ -291,14 +282,11 @@ class _ThemePalette {
   final ColorScheme scheme;
   final Color background;
   final Color surface;
-  final Color surfaceMuted;
   final Color textPrimary;
   final Color textSecondary;
   final Color textMuted;
   final Color border;
   final Color primary;
-  final Color primaryLight;
-  final Color outline;
   final Color focusedRing;
   final Color inverseSurface;
   final Color onInverseSurface;

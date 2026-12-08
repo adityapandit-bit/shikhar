@@ -157,7 +157,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Widget _programmeGrid() {
-    items = [
+    final items = [
       ('Class 6', Icons.auto_stories_outlined, AppColors.success),
       ('Class 7', Icons.menu_book_outlined, AppColors.violet),
       ('Class 8', Icons.school_outlined, AppColors.warning),

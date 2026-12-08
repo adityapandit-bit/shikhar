@@ -86,6 +86,19 @@ class ThemeModeSwitcher extends StatelessWidget {
       listenable: ThemeController.instance,
       builder: (context, _) {
         final controller = ThemeController.instance;
+        if (compact) {
+          return PopupMenuButton<ThemeMode>(
+            tooltip: 'Theme',
+            padding: EdgeInsets.zero,
+            icon: Icon(_iconFor(controller.mode), size: 21),
+            onSelected: controller.setMode,
+            itemBuilder: (context) => [
+              _themeMenuItem(ThemeMode.light, Icons.light_mode_outlined, 'Light'),
+              _themeMenuItem(ThemeMode.system, Icons.brightness_auto_outlined, 'System'),
+              _themeMenuItem(ThemeMode.dark, Icons.dark_mode_outlined, 'Dark'),
+            ],
+          );
+        }
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: SegmentedButton<ThemeMode>(
@@ -102,18 +115,18 @@ class ThemeModeSwitcher extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            segments: [
-              const ButtonSegment<ThemeMode>(
+            segments: const [
+              ButtonSegment<ThemeMode>(
                 value: ThemeMode.light,
                 icon: Icon(Icons.light_mode_outlined, size: 17),
                 label: Text('Light'),
               ),
-              const ButtonSegment<ThemeMode>(
+              ButtonSegment<ThemeMode>(
                 value: ThemeMode.system,
                 icon: Icon(Icons.brightness_auto_outlined, size: 17),
                 label: Text('System'),
               ),
-              const ButtonSegment<ThemeMode>(
+              ButtonSegment<ThemeMode>(
                 value: ThemeMode.dark,
                 icon: Icon(Icons.dark_mode_outlined, size: 17),
                 label: Text('Dark'),
@@ -128,6 +141,35 @@ class ThemeModeSwitcher extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  static IconData _iconFor(ThemeMode mode) => switch (mode) {
+        ThemeMode.light => Icons.light_mode_outlined,
+        ThemeMode.dark => Icons.dark_mode_outlined,
+        ThemeMode.system => Icons.brightness_auto_outlined,
+      };
+
+  PopupMenuItem<ThemeMode> _themeMenuItem(
+    ThemeMode value,
+    IconData icon,
+    String label,
+  ) {
+    final selected = ThemeController.instance.mode == value;
+    return PopupMenuItem<ThemeMode>(
+      value: value,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: AppColors.primary),
+          const SizedBox(width: 10),
+          Text(label),
+          if (selected) ...[
+            const SizedBox(width: 14),
+            Icon(Icons.check_rounded, size: 18, color: AppColors.primary),
+          ],
+        ],
+      ),
     );
   }
 }
