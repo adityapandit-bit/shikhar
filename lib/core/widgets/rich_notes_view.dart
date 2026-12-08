@@ -590,7 +590,7 @@ class _RichNotesReaderScreenState extends State<RichNotesReaderScreen> {
                 const SizedBox(height: 4),
                 Text(
                   widget.chapterTitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
                   ),
@@ -693,7 +693,7 @@ class _RichNotesReaderScreenState extends State<RichNotesReaderScreen> {
                       style: AppFonts.heading(size: 17),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
+                    Text(
                       'PAPER TONE',
                       style: TextStyle(
                         fontSize: 11,
@@ -749,7 +749,7 @@ class _RichNotesReaderScreenState extends State<RichNotesReaderScreen> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       'TEXT SIZE',
                       style: TextStyle(
                         fontSize: 11,
@@ -902,7 +902,7 @@ class _RichNotesReaderScreenState extends State<RichNotesReaderScreen> {
                                 color: AppColors.textSecondary,
                               ),
                               if (topic.isFromSchool)
-                                const StatusBadge(
+                                StatusBadge(
                                   label: 'School Note',
                                   color: AppColors.success,
                                 ),
@@ -935,7 +935,7 @@ class _RichNotesReaderScreenState extends State<RichNotesReaderScreen> {
             Container(
               decoration: BoxDecoration(
                 color: AppColors.surface.withValues(alpha: 0.96),
-                border: const Border(
+                border: Border(
                   top: BorderSide(color: AppColors.border),
                 ),
               ),

@@ -130,7 +130,7 @@ class _AuthGateState extends State<AuthGate> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'LEARN  •  GROW  •  ACHIEVE',
                   style: TextStyle(
                     color: AppColors.violet,

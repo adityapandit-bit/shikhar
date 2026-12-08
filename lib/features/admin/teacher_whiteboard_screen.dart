@@ -566,7 +566,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                     style: AppFonts.heading(size: 18),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Students will see this directly inside the chapter\'s Resources tab.',
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -660,7 +660,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'EXPORT FORMAT',
                     style: TextStyle(
                       fontSize: 11,
@@ -895,7 +895,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                 const SizedBox(height: 14),
                 Text('Ink, Width & Board Surface', style: AppFonts.heading(size: 17)),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'INK COLOUR',
                   style: TextStyle(
                     fontSize: 11,
@@ -950,7 +950,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    const Text(
+                    Text(
                       'STROKE WIDTH',
                       style: TextStyle(
                         fontSize: 11,
@@ -962,7 +962,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                     const Spacer(),
                     Text(
                       '${_strokeWidth.toStringAsFixed(1)} px',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.violet,
@@ -981,7 +981,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                   },
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'BOARD SURFACE',
                   style: TextStyle(
                     fontSize: 11,
@@ -1057,7 +1057,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                     Text('Whiteboard', style: AppFonts.heading(size: 16)),
                     Text(
                       'Page ${_pageIndex + 1} of ${_pages.length} · ${_page.surface.label}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11.5,
                       ),
@@ -1326,7 +1326,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
           if (_pages.length > 1)
             IconButton(
               tooltip: 'Delete page',
-              icon: const Icon(
+              icon: Icon(
                 Icons.delete_outline_rounded,
                 size: 20,
                 color: AppColors.danger,
@@ -1340,7 +1340,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
 
   Widget _buildBottomToolbar() {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
@@ -1387,7 +1387,7 @@ class _TeacherWhiteboardScreenState extends State<TeacherWhiteboardScreen> {
                   IconButton(
                     tooltip: 'Clear current page',
                     onPressed: _page.isEmpty ? null : _clearCurrentPage,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.cleaning_services_outlined,
                       size: 19,
                       color: AppColors.danger,

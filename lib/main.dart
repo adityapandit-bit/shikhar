@@ -5,10 +5,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/shikhar_app.dart';
 import 'core/config/supabase_config.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(AppTheme.overlayStyle);
+  await ThemeController.instance.init();
+  SystemChrome.setSystemUIOverlayStyle(
+    AppTheme.overlayStyleFor(ThemeController.instance.effectiveBrightness),
+  );
 
   if (SupabaseConfig.isConfigured) {
     try {

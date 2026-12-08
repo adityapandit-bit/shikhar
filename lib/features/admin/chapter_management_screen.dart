@@ -577,7 +577,7 @@ class _ChapterManagementScreenState extends State<ChapterManagementScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Manage programmes, subjects and chapters.',
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
@@ -737,7 +737,7 @@ class _ChapterManagementScreenState extends State<ChapterManagementScreen> {
               tooltip: 'Edit',
               visualDensity: VisualDensity.compact,
               onPressed: onEdit,
-              icon: const Icon(
+              icon: Icon(
                 Icons.edit_outlined,
                 size: 18,
                 color: AppColors.violet,
@@ -748,7 +748,7 @@ class _ChapterManagementScreenState extends State<ChapterManagementScreen> {
               tooltip: 'Delete',
               visualDensity: VisualDensity.compact,
               onPressed: onDelete,
-              icon: const Icon(
+              icon: Icon(
                 Icons.delete_outline,
                 size: 18,
                 color: AppColors.danger,
@@ -812,7 +812,7 @@ class _ChapterManagementScreenState extends State<ChapterManagementScreen> {
                         const SizedBox(height: 4),
                         Text(
                           description,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 13,
                             height: 1.4,
@@ -836,7 +836,7 @@ class _ChapterManagementScreenState extends State<ChapterManagementScreen> {
                 IconButton(
                   tooltip: 'Edit',
                   onPressed: () => _showChapterDialog(chapter: chapter),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.edit_outlined,
                     color: AppColors.violet,
                     size: 20,
@@ -856,7 +856,7 @@ class _ChapterManagementScreenState extends State<ChapterManagementScreen> {
                 IconButton(
                   tooltip: 'Delete',
                   onPressed: () => _deleteChapter(chapter),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline,
                     color: AppColors.danger,
                     size: 20,

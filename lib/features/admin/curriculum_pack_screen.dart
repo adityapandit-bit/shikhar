@@ -451,7 +451,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const StatusBadge(
+                              StatusBadge(
                                 label: 'BUNDLED · 6 PROGRAMMES',
                                 color: AppColors.violet,
                               ),
@@ -464,7 +464,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              const Text(
+                              Text(
                                 'Every bundled pack (Class 6-10 & NDA) ships inside the app and works offline. '
                                 'Students only see their admin-assigned programme. '
                                 'Pick a pack below to sync it into Supabase — chapters, notes and tests import idempotently.',
@@ -525,7 +525,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
                                           setState(() => _selectedClassId = v),
                                 )
                               else
-                                const Text(
+                                Text(
                                   'No programmes created yet.',
                                   style: TextStyle(
                                     color: AppColors.textSecondary,
@@ -656,7 +656,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
                                         _cancelRequested
                                             ? 'Stopping...'
                                             : 'Cancel',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.danger,
                                         ),
                                       ),
@@ -672,7 +672,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
                                 const SizedBox(height: 8),
                                 Text(
                                   _statusLine,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.textSecondary,
                                     fontSize: 12.2,
                                   ),
@@ -702,7 +702,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
                                     padding: const EdgeInsets.only(bottom: 4),
                                     child: Text(
                                       '• $line',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         color: AppColors.textSecondary,
                                       ),
@@ -771,7 +771,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
                   Text(entry.name, style: AppFonts.heading(size: 14.5)),
                   Text(
                     '${entry.chapterCount} ch · ${entry.topicCount} notes · ${entry.testCount} tests (${entry.questionCount} Qs)',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11.8,
                     ),

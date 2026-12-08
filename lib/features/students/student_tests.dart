@@ -141,7 +141,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Take recorded school tests or practise with 5 tiered tests per chapter (10 MCQ + 10 Written).',
                           style: TextStyle(
                             color: AppColors.textSecondary,
@@ -222,11 +222,11 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
                         child: Text(title, style: AppFonts.heading(size: 16)),
                       ),
                       const SizedBox(width: 8),
-                      const StatusBadge(label: 'Live', color: AppColors.success),
+                      StatusBadge(label: 'Live', color: AppColors.success),
                     ],
                   ),
                   const SizedBox(height: 3),
-                  const Text(
+                  Text(
                     'View published school tests & past attempts',
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -236,7 +236,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios_rounded,
               color: AppColors.textMuted,
               size: 15,
@@ -284,7 +284,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
                   const SizedBox(height: 3),
                   Text(
                     '${entry.chapterCount} chapters · ${entry.testCount} tests · ${entry.questionCount} questions',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.2,
                     ),
@@ -453,7 +453,7 @@ class _TestListScreenState extends State<_TestListScreen> {
               const SizedBox(height: 4),
               Text(
                 _attemptSummary(attempts),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 13,
                 ),
@@ -574,7 +574,7 @@ class _TestListScreenState extends State<_TestListScreen> {
                                           const SizedBox(height: 4),
                                           Text(
                                             '${AppFormatters.formatTestType(test['test_type'])} • ${_attemptSummary(attempts)}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: AppColors.textSecondary,
                                               fontSize: 12.5,
                                             ),
@@ -582,7 +582,7 @@ class _TestListScreenState extends State<_TestListScreen> {
                                         ],
                                       ),
                                     ),
-                                    const Icon(
+                                    Icon(
                                       Icons.arrow_forward_ios_rounded,
                                       color: AppColors.textMuted,
                                       size: 15,
@@ -854,7 +854,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                 const Spacer(),
                 Text(
                   '$marks mark${marks == 1 ? '' : 's'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -865,7 +865,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
             const SizedBox(height: 10),
             Text(
               (q['question_text'] ?? '').toString(),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
@@ -973,7 +973,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                 const Spacer(),
                 Text(
                   '$marks mark${marks == 1 ? '' : 's'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -984,7 +984,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
             const SizedBox(height: 10),
             Text(
               (q['question_text'] ?? '').toString(),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
@@ -1047,7 +1047,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                           children: [
                             Container(
                               padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 border: Border(
                                   bottom: BorderSide(color: AppColors.border),
@@ -1059,7 +1059,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                                     children: [
                                       Text(
                                         '$answered of $total answered',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textPrimary,
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
@@ -1068,7 +1068,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                                       const Spacer(),
                                       Text(
                                         '${(progress * 100).round()}%',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.violet,
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w700,
@@ -1095,7 +1095,7 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
                                   if (description.isNotEmpty) ...[
                                     Text(
                                       description,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.textSecondary,
                                         fontSize: 13.5,
                                         height: 1.45,
@@ -1289,7 +1289,7 @@ class _ResultScreen extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Q$number. ${q['question_text'] ?? ''}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       height: 1.4,
@@ -1316,7 +1316,7 @@ class _ResultScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 'Correct answer: ${_optionText(q, correct)}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.success,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1341,14 +1341,14 @@ class _ResultScreen extends StatelessWidget {
           children: [
             Text(
               'Q$number. ${q['question_text'] ?? ''}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
                 height: 1.4,
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'YOUR ANSWER',
               style: TextStyle(
                 color: AppColors.violet,
@@ -1360,11 +1360,11 @@ class _ResultScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               answer.isEmpty ? 'Not answered' : answer,
-              style: const TextStyle(color: AppColors.textPrimary, height: 1.45),
+              style: TextStyle(color: AppColors.textPrimary, height: 1.45),
             ),
             if (model.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'MODEL ANSWER',
                 style: TextStyle(
                   color: AppColors.success,
@@ -1376,7 +1376,7 @@ class _ResultScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 model,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   height: 1.5,
                 ),
@@ -1407,7 +1407,7 @@ class _ResultScreen extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -1417,7 +1417,7 @@ class _ResultScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       AppFormatters.formatTimestamp(submittedAt),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 12,
                       ),
@@ -1440,13 +1440,13 @@ class _ResultScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       'MCQ score: $percent%',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ] else ...[
-                    const Icon(
+                    Icon(
                       Icons.task_alt_rounded,
                       color: AppColors.success,
                       size: 48,
@@ -1466,7 +1466,7 @@ class _ResultScreen extends StatelessWidget {
                         ? 'Written answers are saved. Compare them with the model answers below.'
                         : 'Review each question and its correct answer below.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textMuted,
                       fontSize: 12.5,
                     ),
@@ -1571,7 +1571,7 @@ class _SubjectPackTestsScreenState extends State<_SubjectPackTestsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     '${widget.entry.testCount} chapter tests · 10 MCQ + 10 Written each · Instant solutions',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 13,
                     ),
@@ -1688,7 +1688,7 @@ class _SubjectPackTestsScreenState extends State<_SubjectPackTestsScreen> {
             ),
             subtitle: Text(
               '${ch.unit} · ${ch.tests.length} tests (100 Qs)',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 12,
               ),
@@ -1701,7 +1701,7 @@ class _SubjectPackTestsScreenState extends State<_SubjectPackTestsScreen> {
                     dense: true,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      side: const BorderSide(color: AppColors.border),
+                      side: BorderSide(color: AppColors.border),
                     ),
                     tileColor: AppColors.surfaceMuted.withValues(alpha: 0.45),
                     leading: CircleAvatar(
@@ -1725,7 +1725,7 @@ class _SubjectPackTestsScreenState extends State<_SubjectPackTestsScreen> {
                     ),
                     subtitle: Text(
                       '${test.mcqCount} MCQ + ${test.writtenCount} Written · ${test.totalMarks} marks',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11.8,
                       ),

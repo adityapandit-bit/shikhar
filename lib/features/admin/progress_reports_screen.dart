@@ -207,7 +207,7 @@ class _ProgressReportsScreenState extends State<ProgressReportsScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Inspect submitted tests, compare written answers, or reset attempts.',
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
@@ -350,7 +350,7 @@ class _ProgressReportsScreenState extends State<ProgressReportsScreen> {
                     test?['title']?.toString() ?? 'Deleted test',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -363,7 +363,7 @@ class _ProgressReportsScreenState extends State<ProgressReportsScreen> {
                       if (subject?['name'] != null) subject!['name'].toString(),
                       AppFormatters.formatTimestamp(attempt['submitted_at']),
                     ].join(' • '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11.5,
                     ),
@@ -514,7 +514,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
                     width: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(
+                : Icon(
                     Icons.delete_outline,
                     color: AppColors.danger,
                   ),
@@ -552,7 +552,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
                                       if (widget.studentEmail.isNotEmpty)
                                         Text(
                                           widget.studentEmail,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: AppColors.textSecondary,
                                             fontSize: 12.5,
                                           ),
@@ -582,7 +582,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
                             const SizedBox(height: 4),
                             Text(
                               '${widget.subjectName} • ${AppFormatters.formatTimestamp(widget.attempt['submitted_at'])}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 12.5,
                               ),
@@ -672,7 +672,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Correct answer: ${_optionText(q, correct)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.success,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
@@ -703,7 +703,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'STUDENT ANSWER',
               style: TextStyle(
                 color: AppColors.violet,
@@ -715,7 +715,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
             const SizedBox(height: 4),
             SelectableText(
               written.isEmpty ? 'Not answered' : written,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 13.5,
                 height: 1.45,
@@ -723,7 +723,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
             ),
             if (model.isNotEmpty) ...[
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'MODEL ANSWER',
                 style: TextStyle(
                   color: AppColors.success,
@@ -735,7 +735,7 @@ class _AdminAttemptReviewScreenState extends State<_AdminAttemptReviewScreen> {
               const SizedBox(height: 4),
               SelectableText(
                 model,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 13.5,
                   height: 1.45,

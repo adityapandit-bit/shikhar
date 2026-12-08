@@ -409,7 +409,7 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Pick a programme, subject and chapter.',
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
@@ -591,7 +591,7 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
                             : preview,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 13,
                           height: 1.4,
@@ -633,7 +633,7 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
                   tooltip: 'Edit',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _showTopicDialog(topic: topic),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.edit_outlined,
                     color: AppColors.violet,
                     size: 20,
@@ -655,7 +655,7 @@ class _TopicManagementScreenState extends State<TopicManagementScreen> {
                   tooltip: 'Delete',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _deleteTopic(topic),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline,
                     color: AppColors.danger,
                     size: 20,

@@ -512,7 +512,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
             const SizedBox(height: 4),
             Text(
               widget.subtitle!,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
                 height: 1.4,
@@ -601,7 +601,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                       widget.supabaseTestId != null
                           ? 'Your school test attempt has been saved.'
                           : 'Practice completed — model answers are open below.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12.5,
                       ),
@@ -692,7 +692,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                 ),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12,
                   ),
@@ -732,7 +732,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                 const SizedBox(width: 8),
                 Text(
                   '${q.marks} mark${q.marks == 1 ? '' : 's'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -753,7 +753,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
             const SizedBox(height: 10),
             Text(
               q.text,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 14.8,
                 fontWeight: FontWeight.w600,
@@ -859,7 +859,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                   padding: const EdgeInsets.only(top: 3),
                   child: Text(
                     text,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 14,
                       height: 1.4,
@@ -868,7 +868,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                 ),
               ),
               if (isCorrectOpt)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(left: 6, top: 2),
                   child: Icon(
                     Icons.check_circle_rounded,
@@ -877,7 +877,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                   ),
                 )
               else if (isWrongPick)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(left: 6, top: 2),
                   child: Icon(
                     Icons.cancel_rounded,
@@ -914,7 +914,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                 const SizedBox(width: 8),
                 Text(
                   '${q.marks} mark${q.marks == 1 ? '' : 's'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -922,7 +922,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                 ),
                 const Spacer(),
                 if (_submitted && isChecked)
-                  const StatusBadge(
+                  StatusBadge(
                     label: 'Reviewed',
                     color: AppColors.success,
                   ),
@@ -931,7 +931,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
             const SizedBox(height: 10),
             Text(
               q.text,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 14.8,
                 fontWeight: FontWeight.w600,
@@ -1023,7 +1023,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'MODEL ANSWER',
                         style: TextStyle(
                           color: AppColors.success,
@@ -1035,7 +1035,7 @@ class _PracticeTestRunnerScreenState extends State<PracticeTestRunnerScreen> {
                       const SizedBox(height: 5),
                       SelectableText(
                         q.model!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 13.6,
                           height: 1.55,

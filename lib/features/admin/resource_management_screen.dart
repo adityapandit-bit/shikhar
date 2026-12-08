@@ -498,7 +498,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Pick a chapter and upload notes, worksheets or books.',
                           style: TextStyle(color: AppColors.textSecondary),
                         ),
@@ -616,7 +616,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                                 if (_selectedFile == null)
                                   OutlinedButton.icon(
                                     onPressed: _uploading ? null : _pickPdf,
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.picture_as_pdf_outlined,
                                       color: AppColors.danger,
                                     ),
@@ -637,7 +637,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                                     ),
                                     child: Row(
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.picture_as_pdf,
                                           color: AppColors.danger,
                                           size: 22,
@@ -661,7 +661,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                                                 AppFormatters.formatFileSize(
                                                   _selectedFile!.size,
                                                 ),
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   color:
                                                       AppColors.textSecondary,
                                                   fontSize: 11.5,
@@ -766,7 +766,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                       const SizedBox(height: 3),
                       Text(
                         type,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.violet,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -785,7 +785,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                           width: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(
+                      : Icon(
                           Icons.open_in_new_rounded,
                           color: AppColors.primary,
                           size: 20,
@@ -797,7 +797,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
               const SizedBox(height: 10),
               Text(
                 desc,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 13,
                   height: 1.4,
@@ -817,7 +817,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                   tooltip: 'Edit details',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _editMetadata(resource),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.edit_outlined,
                     color: AppColors.violet,
                     size: 20,
@@ -839,7 +839,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                   tooltip: 'Delete',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _delete(resource),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline,
                     color: AppColors.danger,
                     size: 20,

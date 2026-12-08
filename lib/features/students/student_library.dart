@@ -283,7 +283,7 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
                                   ? 'Your school chapters and the complete bundled study pack for your assigned programme.'
                                   : 'Your school subjects for the assigned programme. (No bundled study pack exists for this programme yet.)')
                               : 'Your school admin has not assigned a programme yet. Once assigned, only that programme will appear here.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 13.8,
                             height: 1.4,
@@ -400,7 +400,7 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
                     entry.description,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.6,
                     ),
@@ -881,7 +881,7 @@ class _SubjectChaptersScreenState extends State<SubjectChaptersScreen> {
                       ),
                       if (ch.supabaseChapterId != null) ...[
                         const SizedBox(width: 8),
-                        const StatusBadge(
+                        StatusBadge(
                           label: 'School',
                           color: AppColors.success,
                         ),
@@ -898,7 +898,7 @@ class _SubjectChaptersScreenState extends State<SubjectChaptersScreen> {
                     ch.summary,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.6,
                       height: 1.38,
@@ -931,7 +931,7 @@ class _SubjectChaptersScreenState extends State<SubjectChaptersScreen> {
               ),
             ),
             const SizedBox(width: 6),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 12),
               child: Icon(
                 Icons.arrow_forward_ios_rounded,
@@ -953,7 +953,7 @@ class _SubjectChaptersScreenState extends State<SubjectChaptersScreen> {
         const SizedBox(width: 4),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textMuted,
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
@@ -1341,7 +1341,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
               const SizedBox(height: 8),
               Text(
                 widget.chapterSummary,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 13.4,
                   height: 1.45,
@@ -1409,7 +1409,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                               ),
                             ),
                             if (_topics[i].isFromSchool)
-                              const StatusBadge(
+                              StatusBadge(
                                 label: 'School',
                                 color: AppColors.success,
                               ),
@@ -1418,7 +1418,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                         const SizedBox(height: 3),
                         Text(
                           '~${CurriculumRepository.estimateReadMinutes(_topics[i].content)} min read · Tap to read with Paper / Sage mode',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 11.8,
                           ),
@@ -1531,7 +1531,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      const StatusBadge(
+                      StatusBadge(
                         label: 'School Test',
                         color: AppColors.success,
                       ),
@@ -1619,7 +1619,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                   const SizedBox(height: 3),
                   Text(
                     '${test.mcqCount} MCQ + ${test.writtenCount} Written · ${test.totalMarks} marks',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.2,
                     ),
@@ -1630,7 +1630,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                     runSpacing: 4,
                     children: [
                       StatusBadge(label: test.tier, color: tierColor),
-                      const StatusBadge(
+                      StatusBadge(
                         label: 'Instant Solutions',
                         color: AppColors.textSecondary,
                       ),
@@ -1714,7 +1714,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                             row['description'].toString().trim(),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 12.2,
                             ),
@@ -1739,7 +1739,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                                 AppFormatters.formatTimestamp(
                                   row['created_at'],
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textMuted,
                                   fontSize: 11.2,
                                 ),
@@ -1756,7 +1756,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   else
-                    const Icon(
+                    Icon(
                       Icons.open_in_new_rounded,
                       size: 18,
                       color: AppColors.textMuted,

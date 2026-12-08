@@ -56,14 +56,28 @@ class _PeacefulBackgroundState extends State<PeacefulBackground>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final tint = widget.tintColor;
-    final topColor = tint == null
-        ? const Color(0xFFF6F5FC)
-        : Color.lerp(const Color(0xFFF6F5FC), tint, 0.055)!;
-    final midColor = tint == null
-        ? const Color(0xFFF7F8FC)
-        : Color.lerp(const Color(0xFFF7F8FC), tint, 0.02)!;
-    const bottomColor = Color(0xFFF3F6FB);
+    final Color topColor;
+    final Color midColor;
+    final Color bottomColor;
+    if (isDark) {
+      topColor = tint == null
+          ? const Color(0xFF08110D)
+          : Color.lerp(const Color(0xFF08110D), tint, 0.16)!;
+      midColor = tint == null
+          ? const Color(0xFF0B1710)
+          : Color.lerp(const Color(0xFF0B1710), tint, 0.08)!;
+      bottomColor = const Color(0xFF08110D);
+    } else {
+      topColor = tint == null
+          ? const Color(0xFFF3F8F5)
+          : Color.lerp(const Color(0xFFF3F8F5), tint, 0.06)!;
+      midColor = tint == null
+          ? const Color(0xFFF6FAF8)
+          : Color.lerp(const Color(0xFFF6FAF8), tint, 0.03)!;
+      bottomColor = const Color(0xFFEDF4EF);
+    }
 
     return Stack(
       fit: StackFit.passthrough,
@@ -86,6 +100,7 @@ class _PeacefulBackgroundState extends State<PeacefulBackground>
                       phase: _controller.value * 2 * math.pi,
                       tint: tint,
                       quiet: widget.quiet,
+                      isDark: isDark,
                     ),
                     isComplex: true,
                     willChange: true,
@@ -133,11 +148,13 @@ class _PeacefulCanvasPainter extends CustomPainter {
   final double phase;
   final Color? tint;
   final bool quiet;
+  final bool isDark;
 
   _PeacefulCanvasPainter({
     required this.phase,
     required this.tint,
     required this.quiet,
+    required this.isDark,
   });
 
   static const List<_FloatingMotif> _motifs = [
@@ -268,13 +285,20 @@ class _PeacefulCanvasPainter extends CustomPainter {
     if (size.isEmpty) return;
 
     final scale = quiet ? 0.52 : 1.0;
-    final baseAccent = tint ?? const Color(0xFF7B6CE6);
-    final orbPalette = <Color>[
-      Color.lerp(const Color(0xFF9C8FF0), baseAccent, 0.45)!, // pastel lavender
-      const Color(0xFF7CC6B4), // serene sage/mint
-      const Color(0xFF8CB4EE), // tranquil sky blue
-      const Color(0xFFF0B79A), // warm sunrise peach
-    ];
+    final baseAccent = tint ?? (isDark ? const Color(0xFF35D99A) : const Color(0xFF087F5B));
+    final orbPalette = isDark
+        ? const <Color>[
+            Color(0xFF1FB173), // deep emerald glow
+            Color(0xFF173E2A), // dark moss
+            Color(0xFF155D42), // pine
+            Color(0xFF123325), // forest shadow
+          ]
+        : <Color>[
+            Color.lerp(const Color(0xFF3FA87C), baseAccent, 0.45)!, // emerald mist
+            const Color(0xFF7CC6B4), // serene sage/mint
+            const Color(0xFF8CB4EE), // tranquil sky blue
+            const Color(0xFFF0B79A), // warm sunrise peach
+          ];
 
     final shortest = math.min(size.width, size.height);
 
@@ -318,12 +342,19 @@ class _PeacefulCanvasPainter extends CustomPainter {
 
     // 2. Subtle floating sparkles, botanical leaves & gentle study motifs
     final motifCount = quiet ? 4 : _motifs.length;
-    final motifColors = <Color>[
-      baseAccent,
-      const Color(0xFF2B937A),
-      const Color(0xFF4A78C2),
-      const Color(0xFFC97B4B),
-    ];
+    final motifColors = isDark
+        ? [
+            baseAccent,
+            const Color(0xFF2BD083),
+            const Color(0xFF6EE7B7),
+            const Color(0xFFA7F3D0),
+          ]
+        : [
+            baseAccent,
+            const Color(0xFF2B937A),
+            const Color(0xFF4A78C2),
+            const Color(0xFFC97B4B),
+          ];
 
     for (var i = 0; i < motifCount; i++) {
       final m = _motifs[i];
@@ -479,6 +510,7 @@ class _PeacefulCanvasPainter extends CustomPainter {
   bool shouldRepaint(covariant _PeacefulCanvasPainter oldDelegate) {
     return oldDelegate.phase != phase ||
         oldDelegate.tint != tint ||
-        oldDelegate.quiet != quiet;
+        oldDelegate.quiet != quiet ||
+        oldDelegate.isDark != isDark;
   }
 }

@@ -312,7 +312,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
           width: 86,
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
@@ -322,7 +322,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -366,7 +366,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Choose what you want to do today.',
                             style: TextStyle(
                               color: AppColors.textSecondary,
@@ -468,7 +468,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   _email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12.5,
                   ),
@@ -538,7 +538,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
               children: [
                 Text(
                   quote.text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -549,7 +549,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 const SizedBox(height: 3),
                 Text(
                   quote.author,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textMuted,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -584,7 +584,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         ? 'No bundled study pack is linked to your assigned programme yet. Your administrator can publish one from Curriculum Packs.'
                         : 'Your assigned programme is not recognised as a bundled SHIKHAR programme yet. Ask your administrator to assign Class 6-10 or NDA.')
                     : 'Your programme is not assigned yet. Once assigned, your bundled subjects will appear here.',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 12.6,
                   height: 1.45,
@@ -742,7 +742,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
                     height: 1.3,
@@ -751,7 +751,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
               ],
             ),
           ),
-          const Icon(
+          Icon(
             Icons.arrow_forward_ios_rounded,
             color: AppColors.textMuted,
             size: 16,
@@ -830,7 +830,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.5,
                       height: 1.35,
@@ -839,7 +839,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios_rounded,
               color: AppColors.textMuted,
               size: 15,

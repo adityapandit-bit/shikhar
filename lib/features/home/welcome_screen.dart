@@ -61,7 +61,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               ),
                             ),
                             const SizedBox(height: 1),
-                            const Text(
+                            Text(
                               'LEARN • GROW • ACHIEVE',
                               style: TextStyle(
                                 color: AppColors.violet,
@@ -89,7 +89,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 40),
-                  const Align(
+                  Align(
                     alignment: Alignment.centerLeft,
                     child: StatusBadge(
                       label: 'COMPLETE SCHOOL LEARNING',
@@ -108,7 +108,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'A focused learning platform for programmes, subjects, chapters, topic notes, PDFs, practice tests, and personal progress tracking.',
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -157,7 +157,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   Widget _programmeGrid() {
-    const items = [
+    items = [
       ('Class 6', Icons.auto_stories_outlined, AppColors.success),
       ('Class 7', Icons.menu_book_outlined, AppColors.violet),
       ('Class 8', Icons.school_outlined, AppColors.warning),
@@ -237,7 +237,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.5,
                       height: 1.4,

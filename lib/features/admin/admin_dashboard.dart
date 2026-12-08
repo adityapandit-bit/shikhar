@@ -163,7 +163,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                 : adminEmail,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 12,
                             ),
@@ -190,7 +190,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   style: AppFonts.heading(size: 28, weight: FontWeight.w800),
                 ),
                 const SizedBox(height: 5),
-                const Text(
+                Text(
                   'Everything organised in one place.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
@@ -341,7 +341,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   subtitle: 'Share school updates with students',
                   icon: Icons.campaign_outlined,
                   color: AppColors.warning,
-                  badge: const StatusBadge(
+                  badge: StatusBadge(
                     label: 'Soon',
                     color: AppColors.textSecondary,
                   ),
@@ -407,7 +407,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12.5,
                     ),
@@ -416,7 +416,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(
+            Icon(
               Icons.arrow_forward_ios_rounded,
               color: AppColors.textMuted,
               size: 15,

@@ -86,19 +86,16 @@ class AppBrandMark extends StatelessWidget {
       height: size,
       width: size,
       decoration: BoxDecoration(
-        gradient: AppGradients.primary,
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: glow
-            ? [
-                BoxShadow(
-                  color: AppColors.violet.withValues(alpha: 0.28),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
-                ),
-              ]
+        border: glow
+            ? Border.all(
+                color: AppColors.primary.withValues(alpha: 0.4),
+                width: 2,
+              )
             : null,
       ),
-      child: Icon(icon, color: Colors.white, size: size * 0.52),
+      child: Icon(icon, color: AppColors.onPrimary, size: size * 0.52),
     );
   }
 }
@@ -152,14 +149,14 @@ class AvatarBadge extends StatelessWidget {
       height: size,
       width: size,
       decoration: BoxDecoration(
-        gradient: AppGradients.primary,
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(radius),
       ),
       child: Center(
         child: Text(
           initial,
           style: TextStyle(
-            color: Colors.white,
+            color: AppColors.onPrimary,
             fontWeight: FontWeight.w800,
             fontSize: size * 0.4,
           ),
@@ -252,13 +249,13 @@ class AppDropdown extends StatelessWidget {
           hint: Text(
             hint,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 14.5),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 14.5),
           ),
           iconEnabledColor: AppColors.violet,
           iconDisabledColor: AppColors.textMuted,
           dropdownColor: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
             fontSize: 14.5,
             fontWeight: FontWeight.w500,
@@ -269,7 +266,7 @@ class AppDropdown extends StatelessWidget {
                 value: null,
                 child: Text(
                   nullLabel,
-                  style: const TextStyle(color: AppColors.textSecondary),
+                  style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
             ...items.map(
@@ -326,7 +323,7 @@ class EmptyStateCard extends StatelessWidget {
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
               height: 1.45,
@@ -378,7 +375,7 @@ class ErrorStateView extends StatelessWidget {
                     color: AppColors.danger.withValues(alpha: 0.10),
                     borderRadius: BorderRadius.circular(17),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.error_outline_rounded,
                     color: AppColors.danger,
                     size: 28,
@@ -394,7 +391,7 @@ class ErrorStateView extends StatelessWidget {
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
                     height: 1.45,
@@ -441,7 +438,7 @@ class AppFooter extends StatelessWidget {
     return Center(
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: AppColors.textMuted,
           fontSize: 12,
           fontWeight: FontWeight.w500,

@@ -59,7 +59,7 @@ class _UpdateDialog extends StatelessWidget {
             ),
             if (info.force) ...[
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Sahi se chalne ke liye pehle update install karna zaroori hai.',
                 style: TextStyle(color: AppColors.textSecondary),
               ),
@@ -71,7 +71,7 @@ class _UpdateDialog extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
                     line,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
                       height: 1.4,
                     ),
@@ -80,7 +80,7 @@ class _UpdateDialog extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Update karo dabayein → download shuru hoga → notification bar se APK tap karke install karein.',
               style: TextStyle(
                 color: AppColors.textSecondary,

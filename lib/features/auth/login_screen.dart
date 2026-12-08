@@ -208,7 +208,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'LEARN  •  GROW  •  ACHIEVE',
                           textAlign: TextAlign.center,
                           style: TextStyle(
@@ -230,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     AppColors.warning.withValues(alpha: 0.35),
                               ),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(
                                   Icons.warning_amber_rounded,
@@ -266,7 +266,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              const Text(
+                              Text(
                                 'Sign in to continue your learning journey.',
                                 style: TextStyle(
                                   color: AppColors.textSecondary,
@@ -349,7 +349,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 26),
-                        const Text(
+                        Text(
                           'Your School. Your Growth. Your Future.',
                           textAlign: TextAlign.center,
                           style: TextStyle(

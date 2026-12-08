@@ -150,7 +150,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
               children: [
                 Text(
                   student['email']?.toString() ?? '',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.primary,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -186,7 +186,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                   contentPadding: EdgeInsets.zero,
                   value: active,
                   title: const Text('Account active'),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'Turn off to block student access',
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -454,7 +454,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12.5,
                         ),
@@ -463,7 +463,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                         const SizedBox(height: 2),
                         Text(
                           phone,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textMuted,
                             fontSize: 12,
                           ),
@@ -502,7 +502,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                       ),
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Edit',
                     style: TextStyle(
                       color: AppColors.textSecondary,
@@ -511,7 +511,7 @@ class _StudentManagementScreenState extends State<StudentManagementScreen> {
                     ),
                   ),
                   const SizedBox(width: 2),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
                     color: AppColors.textSecondary,

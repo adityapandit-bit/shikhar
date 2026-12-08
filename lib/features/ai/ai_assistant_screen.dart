@@ -430,7 +430,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           style: AppFonts.heading(size: 26, weight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Query your syllabus data or generate draft topics and tests. Every change is shown as a preview first and only saved as a draft after you confirm.',
           style: TextStyle(color: AppColors.textSecondary, height: 1.5),
         ),
@@ -447,14 +447,14 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   Expanded(
                     child: Text(
                       s,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 14,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     Icons.north_east_rounded,
                     size: 16,
                     color: AppColors.violet,
@@ -469,7 +469,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   }
 
   Widget _typing() {
-    return const Align(
+    return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
         padding: EdgeInsets.only(bottom: 12),
@@ -536,7 +536,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
                 color: AppColors.danger,
                 size: 18,
@@ -545,7 +545,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               Flexible(
                 child: SelectableText(
                   m.text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.danger,
                     fontSize: 13.5,
                     height: 1.4,
@@ -570,7 +570,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 padding: const EdgeInsets.all(14),
                 child: SelectableText(
                   m.text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.textPrimary,
                     height: 1.5,
                   ),
@@ -598,7 +598,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.fact_check_outlined,
                 color: AppColors.violet,
                 size: 20,
@@ -606,7 +606,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               const SizedBox(width: 8),
               Text(
                 isTest ? 'PREVIEW: NEW TEST' : 'PREVIEW: NEW TOPICS',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.violet,
                   fontWeight: FontWeight.w700,
                   fontSize: 11.5,
@@ -635,7 +635,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       const SizedBox(height: 4),
       Text(
         '${topics.length} topic${topics.length == 1 ? '' : 's'} (draft)',
-        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+        style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
       ),
       const SizedBox(height: 8),
       ...topics.map(
@@ -652,7 +652,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           children: [
             SelectableText(
               (tm['content'] ?? '').toString(),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
                 height: 1.5,
@@ -680,12 +680,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         '${p['subject_name'] ?? 'Subject'}'
         '${p['chapter_title'] != null ? ' • ${p['chapter_title']}' : ''}'
         ' • ${AppFormatters.formatTestType(p['test_type'])}',
-        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+        style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
       ),
       const SizedBox(height: 4),
       Text(
         '$mcq MCQ + $written written (draft)',
-        style: const TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
+        style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
       ),
       const SizedBox(height: 8),
       ExpansionTile(
@@ -736,7 +736,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           ] else
             SelectableText(
               'Model answer: ${q['model_answer'] ?? 'None provided'}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
                 height: 1.45,
@@ -750,13 +750,13 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   Widget _actions(_ChatMessage m) {
     switch (m.state) {
       case _ProposalState.saved:
-        return const StatusBadge(
+        return StatusBadge(
           label: 'Saved as draft',
           color: AppColors.success,
           icon: Icons.check_circle_rounded,
         );
       case _ProposalState.dismissed:
-        return const Text(
+        return Text(
           'Discarded — nothing was saved.',
           style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
         );
@@ -798,7 +798,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
