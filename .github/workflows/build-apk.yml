@@ -38,7 +38,9 @@ jobs:
           cache: true
 
       - name: Generate web project
-        run: flutter create --platforms=web --org com.shikhar --project-name shikhar .
+        run: |
+          flutter create --platforms=web --org com.shikhar --project-name shikhar .
+          rm -f test/widget_test.dart
 
       - name: Brand web skeleton
         run: python3 tool/brand_web.py
