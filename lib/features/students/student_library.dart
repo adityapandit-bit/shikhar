@@ -414,17 +414,17 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
                         _miniChip(
                           '${pack.chapterCount} ch',
                           style.accent,
-                          style.softBg,
+                          style.wash,
                         ),
                         _miniChip(
                           '${pack.topicCount} notes',
                           style.accent,
-                          style.softBg,
+                          style.wash,
                         ),
                         _miniChip(
                           '${pack.testCount} tests',
                           AppColors.success,
-                          const Color(0xFFEAF7F1),
+                          AppColors.success.withValues(alpha: 0.12),
                         ),
                       ],
                     ),
@@ -843,7 +843,7 @@ class _SubjectChaptersScreenState extends State<SubjectChaptersScreen> {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: style.softBg,
+                color: style.wash,
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
                   color: style.accent.withValues(alpha: 0.25),
@@ -1382,7 +1382,7 @@ class _ChapterWorkspaceScreenState extends State<ChapterWorkspaceScreen> {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: style.softBg,
+                      color: style.wash,
                       borderRadius: BorderRadius.circular(11),
                     ),
                     alignment: Alignment.center,

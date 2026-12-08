@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
+
 /// Visual identity for each academic subject across SHIKHAR.
 /// Keeps peaceful, harmonious academic hues with high text contrast.
 class SubjectStyle {
@@ -102,6 +104,11 @@ class SubjectStyle {
     hindi,
     english,
   ];
+
+  /// Theme-aware soft background: the curated pastel in light mode, a
+  /// translucent accent tint in dark mode (pastels would glare there).
+  Color get wash =>
+      AppColors.isDark ? accent.withValues(alpha: 0.16) : softBg;
 
   /// Bundled subject styles for the NDA programme — Maths, English and
   /// Science map onto the same slot styles, plus General Knowledge.

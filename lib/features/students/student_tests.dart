@@ -269,7 +269,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: style.softBg,
+                color: style.wash,
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: style.accent.withValues(alpha: 0.25)),
               ),
@@ -1669,7 +1669,7 @@ class _SubjectPackTestsScreenState extends State<_SubjectPackTestsScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: style.softBg,
+                color: style.wash,
                 borderRadius: BorderRadius.circular(11),
               ),
               alignment: Alignment.center,

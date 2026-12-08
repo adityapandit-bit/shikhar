@@ -758,7 +758,7 @@ class _CurriculumPackScreenState extends State<CurriculumPackScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: style.softBg,
+                color: style.wash,
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(style.icon, color: style.accent, size: 20),
