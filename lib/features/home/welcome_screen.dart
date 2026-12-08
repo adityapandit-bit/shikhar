@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../auth/login_screen.dart';
 
@@ -73,6 +74,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                           ],
                         ),
                       ),
+                      const ThemeModeSwitcher(compact: true),
+                      const SizedBox(width: 6),
                       OutlinedButton(
                         onPressed: () => _openLogin(context),
                         style: OutlinedButton.styleFrom(

@@ -9,6 +9,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/subject_style.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../profile/profile_screen.dart';
 import 'student_library.dart';
 import 'student_tests.dart';
 
@@ -413,6 +414,22 @@ class _StudentDashboardState extends State<StudentDashboard> {
     );
   }
 
+  void _openProfile() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          name: _name,
+          email: _email,
+          roleLabel: 'Student',
+          programme: _hasProgramme ? _programme : null,
+          isActive: _active,
+          onSignOut: _logout,
+        ),
+      ),
+    );
+  }
+
   Widget _topBar() {
     return Row(
       children: [
@@ -428,6 +445,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
           icon: Icons.refresh_rounded,
           tooltip: 'Refresh',
           onTap: _loadProfile,
+        ),
+        const SizedBox(width: 8),
+        AppTopIconButton(
+          icon: Icons.person_outline_rounded,
+          tooltip: 'Profile',
+          onTap: _openProfile,
         ),
         const SizedBox(width: 8),
         AppTopIconButton(
@@ -502,18 +525,11 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.88),
+        color: AppColors.primaryLight.withValues(alpha: 0.42),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF1F8A70).withValues(alpha: 0.20),
+          color: AppColors.primary.withValues(alpha: 0.18),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1F8A70).withValues(alpha: 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

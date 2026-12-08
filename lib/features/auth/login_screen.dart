@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/auth/role_service.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/theme_controller.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../admin/admin_dashboard.dart';
@@ -194,8 +195,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: const [ThemeModeSwitcher(compact: true)],
+                        ),
+                        const SizedBox(height: 6),
                         const Center(
-                          child: AppBrandMark(size: 78, radius: 22, glow: true),
+                          child: AppBrandMark(size: 78, radius: 22),
                         ),
                         const SizedBox(height: 18),
                         Text(

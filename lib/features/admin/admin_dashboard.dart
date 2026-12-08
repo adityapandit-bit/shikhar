@@ -5,6 +5,7 @@ import '../../core/auth/auth_gate.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_widgets.dart';
 import '../ai/ai_assistant_screen.dart';
+import '../profile/profile_screen.dart';
 import 'chapter_management_screen.dart';
 import 'curriculum_pack_screen.dart';
 import 'progress_reports_screen.dart';
@@ -116,6 +117,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
+  void _openProfile() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ProfileScreen(
+          name: '',
+          email: _supabase.auth.currentUser?.email ?? '',
+          roleLabel: 'Administrator',
+          onSignOut: _logout,
+        ),
+      ),
+    );
+  }
+
   Future<void> _open(Widget screen) async {
     await Navigator.push(
       context,
@@ -175,6 +190,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       icon: Icons.refresh_rounded,
                       tooltip: 'Refresh stats',
                       onTap: _loadStats,
+                    ),
+                    const SizedBox(width: 8),
+                    AppTopIconButton(
+                      icon: Icons.person_outline_rounded,
+                      tooltip: 'Profile',
+                      onTap: _openProfile,
                     ),
                     const SizedBox(width: 8),
                     AppTopIconButton(
