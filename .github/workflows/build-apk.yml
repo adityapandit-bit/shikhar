@@ -52,7 +52,9 @@ jobs:
         run: flutter test
 
       - name: Build web release
-        run: flutter build web --release --base-href /shikhar/
+        # Root base-href: the artifact works on any static host (Netlify Drop, Vercel, local http.server).
+        # GitHub Pages project site (/shikhar/) is handled by deploy-web.yml's base_href input.
+        run: flutter build web --release --base-href /
 
       - name: Upload web bundle
         uses: actions/upload-artifact@v6
