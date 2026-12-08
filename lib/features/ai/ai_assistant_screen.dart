@@ -201,13 +201,22 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         throw Exception('Unsupported proposal type: $type');
       }
 
+      final adminId = _supabase.auth.currentUser?.id;
+
       var auditFailed = false;
       try {
-        await _supabase.from('ai_audit_log').insert({
-          'action': type,
-          'summary': summary,
-          'details': details,
-        });
+        // ai_audit_log.admin_id is NOT NULL — skip the insert rather than
+        // fail the whole save when there is no signed-in admin id.
+        if (adminId == null) {
+          auditFailed = true;
+        } else {
+          await _supabase.from('ai_audit_log').insert({
+            'admin_id': adminId,
+            'action': type,
+            'summary': summary,
+            'details': details,
+          });
+        }
       } catch (_) {
         auditFailed = true;
       }
