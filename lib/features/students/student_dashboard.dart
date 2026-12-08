@@ -740,14 +740,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
             height: 52,
             width: 52,
             decoration: BoxDecoration(
-              gradient: _canOpen
-                  ? AppGradients.primary
-                  : const LinearGradient(
-                      colors: [Color(0xFFCFCDE0), Color(0xFFCFCDE0)],
-                    ),
+              color: _canOpen ? AppColors.primary : AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(icon, color: Colors.white, size: 25),
+            child: Icon(
+              icon,
+              color: _canOpen ? AppColors.onPrimary : AppColors.textMuted,
+              size: 25,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
