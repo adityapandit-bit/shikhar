@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'dart:io' show zlib;
 import 'dart:typed_data';
+
+import 'zlib_stored.dart';
 
 /// Single raster page to embed inside a pure-Dart PDF document.
 class PdfRasterPage {
@@ -18,7 +19,7 @@ class PdfRasterPage {
 }
 
 /// Zero-dependency ISO 32000-1 (PDF 1.4) multi-page writer with FlateDecode
-/// RGB image compression (`dart:io` zlib).
+/// RGB image compression (pure-Dart stored-block zlib — web-safe).
 ///
 /// Designed for exporting Teacher Whiteboard pages directly as standard
 /// `application/pdf` files without pulling external PDF packages.
@@ -99,7 +100,7 @@ class SimplePdfWriter {
       }
 
       final rgb = _rgbaToRgbOnWhite(page.rgbaBytes, page.width * page.height);
-      final compressed = Uint8List.fromList(zlib.encode(rgb));
+      final compressed = ZlibStored.encode(rgb);
 
       final double ptWidth;
       final double ptHeight;

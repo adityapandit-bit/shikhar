@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -7,6 +8,8 @@ import 'update_service.dart';
 /// Checks GitHub Releases for a newer build and shows the in-app prompt.
 /// Safe to call on startup — does nothing on failure or when up to date.
 Future<void> maybeShowUpdatePrompt(BuildContext context) async {
+  // Web builds have no APK to sideload — never show the OTA prompt there.
+  if (kIsWeb) return;
   final info = await UpdateService.checkForUpdate();
   if (info == null) return;
   if (!context.mounted) return;
