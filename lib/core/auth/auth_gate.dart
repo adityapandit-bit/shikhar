@@ -6,6 +6,7 @@ import '../../features/home/welcome_screen.dart';
 import '../../features/students/student_dashboard.dart';
 import '../config/supabase_config.dart';
 import '../theme/app_theme.dart';
+import '../updates/update_prompt.dart';
 import '../widgets/app_widgets.dart';
 import 'role_service.dart';
 
@@ -27,6 +28,17 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
     _resolve();
+    _scheduleUpdateCheck();
+  }
+
+  /// Non-blocking cloud update check (GitHub Releases). Runs once per launch,
+  /// silently does nothing when the app is up to date or offline.
+  void _scheduleUpdateCheck() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        maybeShowUpdatePrompt(context);
+      }
+    });
   }
 
   Future<void> _resolve() async {

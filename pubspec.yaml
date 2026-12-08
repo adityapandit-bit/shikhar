@@ -1,7 +1,7 @@
 name: shikhar
 description: Complete school learning platform for students, parents and teachers.
 publish_to: none
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -13,6 +13,8 @@ dependencies:
   file_picker: ^10.3.4
   url_launcher: ^6.3.0
   google_fonts: ^6.2.1
+  http: ^1.2.0
+  package_info_plus: ^8.0.0
 
 dev_dependencies:
   flutter_test:

@@ -2,6 +2,19 @@ name: Build SHIKHAR APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish a GitHub Release + version.json after the build (students get the update prompt)'
+        required: true
+        type: choice
+        options: ['true', 'false']
+        default: 'true'
+      force_update:
+        description: 'Mark this release as mandatory (students cannot dismiss the update prompt)'
+        required: true
+        type: choice
+        options: ['false', 'true']
+        default: 'false'
   push:
     branches: [main]
   pull_request:
@@ -10,6 +23,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      # Needed to create/refresh the Release that carries the APK + version.json.
+      # Fork PRs still receive a read-only token, and the publish step is skipped for PRs.
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -181,6 +198,55 @@ jobs:
           test -n "$FILE" || (echo "ERROR: merged release manifest not found" && exit 1)
           grep -q "android.permission.INTERNET" "$FILE" || (echo "ERROR: INTERNET permission missing in release manifest" && exit 1)
           echo "INTERNET permission confirmed in release build"
+
+      - name: Prepare cloud-update assets
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/shikhar.apk
+          export SHIKHAR_FORCE="${{ github.event.inputs.force_update }}"
+          export SHIKHAR_NOTES="$(git log --pretty=format:'• %s' -5)"
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+
+          pubspec = pathlib.Path("pubspec.yaml").read_text()
+          match = re.search(r"^version:\s*([0-9A-Za-z.-]+)\+([0-9]+)\s*$", pubspec, re.M)
+          if not match:
+              raise SystemExit("ERROR: 'version: x.y.z+N' not found in pubspec.yaml")
+
+          name, code = match.group(1), int(match.group(2))
+          notes = os.environ.get("SHIKHAR_NOTES") or "SHIKHAR update"
+          force = os.environ.get("SHIKHAR_FORCE", "false").strip().lower() == "true"
+
+          manifest = {
+              "version_name": name,
+              "version_code": code,
+              "apk_url": "https://github.com/adityapandit-bit/shikhar/releases/latest/download/shikhar.apk",
+              "notes": notes,
+              "force": force,
+          }
+          pathlib.Path("dist/version.json").write_text(json.dumps(manifest, indent=2))
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || github.event.inputs.publish_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME=$(python3 -c "import pathlib,re;print(re.search(r'^version:\s*([0-9A-Za-z.-]+)\+', pathlib.Path('pubspec.yaml').read_text(), re.M).group(1))")
+          VERSION_CODE=$(python3 -c "import pathlib,re;print(re.search(r'^version:\s*[0-9A-Za-z.-]+\+([0-9]+)', pathlib.Path('pubspec.yaml').read_text(), re.M).group(1))")
+          TAG="v${VERSION_NAME}+${VERSION_CODE}"
+          echo "Publishing release ${TAG}"
+          # Re-creating the same tag keeps repeat builds idempotent.
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" \
+            --target "${{ github.sha }}" \
+            --title "SHIKHAR ${VERSION_NAME} (build ${VERSION_CODE})" \
+            --notes "Automated release from CI. Installed apps will prompt students to update." \
+            dist/shikhar.apk dist/version.json
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6

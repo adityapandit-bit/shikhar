@@ -75,7 +75,22 @@ Pass credentials at run/build time via `--dart-define`:
 
 Expected tables: `profiles`, `learning_classes`, `learning_subjects`, `learning_chapters`, `learning_topics`, `learning_resources`, `learning_tests`, `test_questions`, `test_attempts`, `test_answers`, and `ai_audit_log`.
 Expected storage bucket: `learning-resources`.
-Expected Edge Function: `shikhar-ai`.
+Expected Edge Function: `shikhar-ai` (source: `supabase/functions/shikhar-ai/index.ts`). The deployed function keeps `verify_jwt` enabled, checks `learning_admins` before answering, and requires the `GEMINI_API_KEY` secret (optional `GEMINI_MODEL` override, defaults to `gemini-3.6-flash`).
+
+## Cloud updates (OTA, no Play Store)
+
+Students get update prompts inside the app — no repeated manual installs.
+
+How it works:
+1. CI builds the release APK and publishes a **GitHub Release** with two fixed assets: `shikhar.apk` and `version.json` (generated from `pubspec.yaml`'s `version: x.y.z+N` plus `force`/`notes`).
+2. On launch, the app fetches `releases/latest/download/version.json` (stable URL, no API tokens or rate limits) and compares `version_code` with the installed build number.
+3. If newer, students see **“Naya update available hai — Update karo”**. Tapping opens the APK download in the system browser; the student taps the download notification and installs. Android does not allow silent installs for sideloaded apps (that needs Play Store / MDM).
+4. `force: true` in the manifest (workflow dispatch input) makes the prompt non-dismissible — use it only for breaking backend changes.
+
+To cut a release:
+1. Bump `version:` in `pubspec.yaml` (e.g. `1.1.0+2` → `1.2.0+3`). Build number must increase or installed apps will not be prompted.
+2. Push to `main` (auto-publishes) or run **Build SHIKHAR APK** via workflow dispatch (choose `publish_release` / `force_update`).
+3. Students on the old build get the prompt on next launch.
 
 ## Local Development
 

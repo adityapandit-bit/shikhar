@@ -30,3 +30,6 @@ coverage/
 Thumbs.db
 *.swp
 *.swo
+
+# CI release staging (dist/shikhar.apk, dist/version.json)
+dist/
