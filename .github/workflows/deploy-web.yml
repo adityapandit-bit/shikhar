@@ -52,7 +52,11 @@ jobs:
         run: flutter test
 
       - name: Build web release
-        run: flutter build web --release --base-href "${{ inputs.base_href }}"
+        # dart-defines are REQUIRED — without them the web build ships with no backend.
+        run: |
+          flutter build web --release --base-href "${{ inputs.base_href }}" \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
 
       - name: Configure Pages
         if: inputs.publish == 'true'

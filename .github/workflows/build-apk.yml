@@ -54,7 +54,11 @@ jobs:
       - name: Build web release
         # Root base-href: the artifact works on any static host (Netlify Drop, Vercel, local http.server).
         # GitHub Pages project site (/shikhar/) is handled by deploy-web.yml's base_href input.
-        run: flutter build web --release --base-href /
+        # dart-defines are REQUIRED — without them the web build ships with no backend (white/dead app).
+        run: |
+          flutter build web --release --base-href / \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
 
       - name: Upload web bundle
         uses: actions/upload-artifact@v6

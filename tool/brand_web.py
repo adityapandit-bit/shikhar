@@ -50,6 +50,52 @@ else:
         1,
     )
 index.write_text(html)
+WATCHDOG = """
+<script>
+(function () {
+  var t = setTimeout(showBootError, 12000);
+  var mo = new MutationObserver(function () {
+    if (document.querySelector('flt-glass-pane')) { clearTimeout(t); mo.disconnect(); }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+  window.__shikharBootTimer = t;
+
+  function showBootError() {
+    var d = document.createElement('div');
+    d.id = 'shikhar-boot-error';
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#08110D;color:#E7F5EE;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px');
+    d.innerHTML =
+      '<div style="font-size:40px;font-weight:800;letter-spacing:2px;color:#34D399">SHIKHAR</div>' +
+      '<h2 style="margin:0;font-size:20px">App did not finish loading</h2>' +
+      '<p style="margin:0;max-width:420px;color:#9FD8BC">Usually a stale cached copy. Clear it and reload:</p>' +
+      '<button id="shikhar-reload" style="padding:12px 22px;border:0;border-radius:12px;background:#087F5B;color:#fff;font-size:15px;font-weight:700;cursor:pointer">Clear cache &amp; reload</button>' +
+      '<p style="margin:0;font-size:12px;color:#6E9380">If this keeps happening, press F12 &rarr; Console and send us the first red error.</p>';
+    document.body.appendChild(d);
+    document.getElementById('shikhar-reload').addEventListener('click', async function () {
+      try {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(function (r) { return r.unregister(); }));
+        var keys = await caches.keys();
+        await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      } catch (e) { /* best effort */ }
+      location.reload();
+    });
+  }
+})();
+</script>
+<noscript><div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#08110D;color:#E7F5EE;font-family:sans-serif;padding:24px;text-align:center">SHIKHAR needs JavaScript enabled to run.</div></noscript>
+"""
+
+# Boot watchdog: turns a silent white screen into an actionable error card.
+watchdog_marker = '__shikharBootTimer'
+if watchdog_marker not in html:
+    if '</body>' in html:
+        html = html.replace('</body>', WATCHDOG + '\n</body>', 1)
+        index.write_text(html)
+    else:
+        print('warning: </body> not found — watchdog not injected', file=sys.stderr)
+else:
+    print('watchdog already present')
 
 # manifest.json
 manifest_path = web / 'manifest.json'
