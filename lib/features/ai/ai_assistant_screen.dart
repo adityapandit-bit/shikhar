@@ -508,12 +508,12 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           margin: const EdgeInsets.only(bottom: 12, left: 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            gradient: AppGradients.primary,
+            color: AppColors.primary,
             borderRadius: BorderRadius.circular(18),
           ),
           child: SelectableText(
             m.text,
-            style: const TextStyle(color: Colors.white, height: 1.45),
+            style: TextStyle(color: AppColors.onPrimary, height: 1.45),
           ),
         ),
       );
@@ -821,17 +821,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               height: 48,
               width: 48,
               decoration: BoxDecoration(
-                gradient: _sending
-                    ? const LinearGradient(
-                        colors: [Color(0xFFCFCDE0), Color(0xFFCFCDE0)],
-                      )
-                    : AppGradients.primary,
+                color: _sending ? AppColors.surfaceMuted : AppColors.primary,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: IconButton(
                 tooltip: 'Send',
                 onPressed: _sending ? null : _send,
-                icon: const Icon(Icons.send_rounded, color: Colors.white),
+                icon: Icon(
+                  Icons.send_rounded,
+                  color: _sending ? AppColors.textMuted : AppColors.onPrimary,
+                ),
               ),
             ),
           ],

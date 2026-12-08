@@ -226,10 +226,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               height: 48,
               width: 48,
               decoration: BoxDecoration(
-                gradient: AppGradients.primary,
+                color: AppColors.primary,
                 borderRadius: BorderRadius.circular(15),
               ),
-              child: Icon(icon, color: Colors.white, size: 23),
+              child: Icon(icon, color: AppColors.onPrimary, size: 23),
             ),
             const SizedBox(width: 14),
             Expanded(

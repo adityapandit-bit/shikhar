@@ -1425,16 +1425,12 @@ class _ResultScreen extends StatelessWidget {
                   ],
                   const SizedBox(height: 14),
                   if (total > 0) ...[
-                    ShaderMask(
-                      shaderCallback: (bounds) =>
-                          AppGradients.primary.createShader(bounds),
-                      child: Text(
-                        '$score / $total',
-                        style: AppFonts.heading(
-                          size: 46,
-                          weight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
+                    Text(
+                      '$score / $total',
+                      style: AppFonts.heading(
+                        size: 46,
+                        weight: FontWeight.w800,
+                        color: AppColors.primary,
                       ),
                     ),
                     const SizedBox(height: 6),
