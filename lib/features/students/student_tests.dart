@@ -1651,13 +1651,6 @@ class _SubjectPackTestsScreenState extends State<_SubjectPackTestsScreen> {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.border),
-          boxShadow: [
-            BoxShadow(
-              color: style.accent.withValues(alpha: 0.045),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: Theme(

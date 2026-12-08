@@ -364,13 +364,6 @@ class _StudentClassesScreenState extends State<StudentClassesScreen> {
               decoration: BoxDecoration(
                 gradient: style.gradient,
                 borderRadius: BorderRadius.circular(17),
-                boxShadow: [
-                  BoxShadow(
-                    color: style.accent.withValues(alpha: 0.24),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
               ),
               child: Icon(style.icon, color: Colors.white, size: 27),
             ),
@@ -683,13 +676,6 @@ class _SubjectChaptersScreenState extends State<SubjectChaptersScreen> {
                           decoration: BoxDecoration(
                             gradient: style.gradient,
                             borderRadius: BorderRadius.circular(22),
-                            boxShadow: [
-                              BoxShadow(
-                                color: style.accent.withValues(alpha: 0.25),
-                                blurRadius: 20,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
                           ),
                           child: Row(
                             children: [
