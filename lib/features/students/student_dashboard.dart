@@ -538,12 +538,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: const Color(0xFF1F8A70).withValues(alpha: 0.12),
+              color: AppColors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
               Icons.spa_outlined,
-              color: Color(0xFF1F8A70),
+              color: AppColors.primary,
               size: 18,
             ),
           ),
