@@ -41,43 +41,7 @@ jobs:
         run: flutter create --platforms=web --org com.shikhar --project-name shikhar .
 
       - name: Brand web skeleton
-        run: |
-          cp app_icon.png web/favicon.png
-          cp app_icon.png web/icons/Icon-192.png
-          cp app_icon.png web/icons/Icon-512.png
-          cp app_icon.png web/icons/Icon-maskable-192.png
-          cp app_icon.png web/icons/Icon-maskable-512.png
-          python3 - <<'PY'
-          import json
-          import pathlib
-          import re
-
-          index = pathlib.Path('web/index.html')
-          html = index.read_text()
-
-          html, n = re.subn(r'<title>.*?</title>', '<title>SHIKHAR — Learn • Grow • Achieve</title>', html, flags=re.S)
-          if n != 1:
-              raise SystemExit('title tag not found in index.html')
-
-          meta = '<meta name="theme-color" content="#087F5B">\n  <meta name="description" content="SHIKHAR — programme-aligned notes, PDFs, practice tests and progress tracking for Class 6-10 and NDA.">\n  '
-          if 'name="theme-color"' not in html:
-              html = html.replace('<head>', '<head>\n  ' + meta, 1)
-          else:
-              html = re.sub(r'<meta name="theme-color"[^>]*>', '<meta name="theme-color" content="#087F5B">', html)
-
-          index.write_text(html)
-
-          manifest_path = pathlib.Path('web/manifest.json')
-          manifest = json.loads(manifest_path.read_text())
-          manifest['name'] = 'SHIKHAR'
-          manifest['short_name'] = 'SHIKHAR'
-          manifest['description'] = 'Programme-aligned notes, PDFs, practice tests and progress tracking.'
-          manifest['theme_color'] = '#087F5B'
-          manifest['background_color'] = '#08110D'
-          manifest['display'] = 'standalone'
-          manifest_path.write_text(json.dumps(manifest, indent=2))
-          print('web skeleton branded')
-          PY
+        run: python3 tool/brand_web.py
 
       - name: Install dependencies
         run: flutter pub get

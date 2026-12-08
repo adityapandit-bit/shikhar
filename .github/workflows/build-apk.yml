@@ -21,6 +21,43 @@ on:
     branches: [main]
 
 jobs:
+  web:
+    # Continuous verification that the Flutter web target still compiles,
+    # tests pass and the bundle is produced. Does not publish anything.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web project
+        run: flutter create --platforms=web --org com.shikhar --project-name shikhar .
+
+      - name: Brand web skeleton
+        run: python3 tool/brand_web.py
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Build web release
+        run: flutter build web --release --base-href /shikhar/
+
+      - name: Upload web bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: SHIKHAR-web
+          path: build/web
+
   build:
     runs-on: ubuntu-latest
     permissions:
