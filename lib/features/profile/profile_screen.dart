@@ -61,7 +61,7 @@ class ProfileScreen extends StatelessWidget {
                     const SectionLabel('ACCOUNT'),
                     _accountCard(programmeLabel),
                     const SizedBox(height: 26),
-                    _signOutButton(context),
+                    _signOutButton(),
                     const SizedBox(height: 18),
                     const AppFooter(),
                   ],
@@ -154,7 +154,7 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.palette_outlined,
                 color: AppColors.primary,
                 size: 20,
@@ -251,7 +251,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _signOutButton(BuildContext context) {
+  Widget _signOutButton() {
     return OutlinedButton.icon(
       onPressed: () => onSignOut(),
       icon: const Icon(Icons.logout_rounded, size: 19),
