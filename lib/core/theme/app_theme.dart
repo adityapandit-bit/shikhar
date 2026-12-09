@@ -2,79 +2,101 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-class AppColors {
-  AppColors._();
+import '../widgets/peaceful_background.dart';
+import 'app_colors.dart';
 
-  // Brand (names purane hain, colours website wale)
-  static const Color cyan = Color(0xFF4F5BD5);
-  static const Color violet = Color(0xFF7C4DDB);
-
-  static const Color background = Color(0xFFFAF9F6);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceLight = Color(0xFFF1EFFB);
-
-  static const Color textPrimary = Color(0xFF17152B);
-  static const Color textSecondary = Color(0xFF6A6882);
-  static const Color textMuted = Color(0xFFA9A7BD);
-
-  static const Color border = Color(0xFFE9E6F2);
-  static const Color danger = Color(0xFFE5484D);
-  static const Color success = Color(0xFF2FA36B);
-  static const Color warning = Color(0xFFE59E0B);
-}
-
-class AppGradients {
-  AppGradients._();
-
-  static const LinearGradient primary = LinearGradient(
-    colors: [AppColors.cyan, AppColors.violet],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const LinearGradient background = LinearGradient(
-    colors: [AppColors.background, AppColors.background],
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-  );
-}
-
-class AppFonts {
-  AppFonts._();
-
-  static TextStyle heading({
-    double size = 18,
-    FontWeight weight = FontWeight.w700,
-    Color color = AppColors.textPrimary,
-  }) {
-    return GoogleFonts.sora(
-      fontSize: size,
-      fontWeight: weight,
-      color: color,
-      letterSpacing: -0.2,
-    );
-  }
-}
+export 'app_colors.dart';
 
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get light {
-    const scheme = ColorScheme.light(
-      primary: AppColors.cyan,
-      secondary: AppColors.violet,
-      surface: AppColors.surface,
-      error: AppColors.danger,
-      onPrimary: Colors.white,
+  static const SystemUiOverlayStyle lightOverlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: ShikharPalette.lightBackground,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  );
+
+  static const SystemUiOverlayStyle darkOverlay = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: ShikharPalette.darkBackground,
+    systemNavigationBarIconBrightness: Brightness.light,
+  );
+
+  static SystemUiOverlayStyle overlayStyleFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkOverlay : lightOverlay;
+
+  /// @deprecated Use [overlayStyleFor] with the active brightness.
+  static const SystemUiOverlayStyle overlayStyle = lightOverlay;
+
+  static ThemeData get light =>
+      _build(brightness: Brightness.light, palette: _light);
+
+  static ThemeData get dark =>
+      _build(brightness: Brightness.dark, palette: _dark);
+
+  static final _light = _ThemePalette(
+    scheme: const ColorScheme.light(
+      primary: ShikharPalette.lightPrimary,
+      onPrimary: ShikharPalette.lightOnPrimary,
+      secondary: ShikharPalette.lightPrimaryDeep,
       onSecondary: Colors.white,
-      onSurface: AppColors.textPrimary,
-    );
+      surface: ShikharPalette.lightSurface,
+      onSurface: ShikharPalette.lightTextPrimary,
+      error: ShikharPalette.lightDanger,
+      onError: Colors.white,
+    ),
+    background: ShikharPalette.lightBackground,
+    surface: ShikharPalette.lightSurface,
+    textPrimary: ShikharPalette.lightTextPrimary,
+    textSecondary: ShikharPalette.lightTextSecondary,
+    textMuted: ShikharPalette.lightTextMuted,
+    border: ShikharPalette.lightBorder,
+    primary: ShikharPalette.lightPrimary,
+    focusedRing: ShikharPalette.lightPrimary,
+    inverseSurface: ShikharPalette.lightTextPrimary,
+    onInverseSurface: ShikharPalette.lightBackground,
+    overlay: lightOverlay,
+  );
+
+  static final _dark = _ThemePalette(
+    scheme: const ColorScheme.dark(
+      primary: ShikharPalette.darkPrimary,
+      onPrimary: ShikharPalette.darkOnPrimary,
+      secondary: ShikharPalette.darkPrimaryDeep,
+      onSecondary: ShikharPalette.darkOnPrimary,
+      surface: ShikharPalette.darkSurface,
+      onSurface: ShikharPalette.darkTextPrimary,
+      error: ShikharPalette.darkDanger,
+      onError: Color(0xFF330000),
+    ),
+    background: ShikharPalette.darkBackground,
+    surface: ShikharPalette.darkSurface,
+    textPrimary: ShikharPalette.darkTextPrimary,
+    textSecondary: ShikharPalette.darkTextSecondary,
+    textMuted: ShikharPalette.darkTextMuted,
+    border: ShikharPalette.darkBorder,
+    primary: ShikharPalette.darkPrimary,
+    focusedRing: ShikharPalette.darkPrimary,
+    inverseSurface: ShikharPalette.darkSurfaceMuted,
+    onInverseSurface: ShikharPalette.darkTextPrimary,
+    overlay: darkOverlay,
+  );
+
+  static ThemeData _build({
+    required Brightness brightness,
+    required _ThemePalette palette,
+  }) {
+    final isDark = brightness == Brightness.dark;
 
     final textTheme = GoogleFonts.interTextTheme(
-      ThemeData.light().textTheme,
+      isDark ? ThemeData.dark().textTheme : ThemeData.light().textTheme,
     ).apply(
-      bodyColor: AppColors.textPrimary,
-      displayColor: AppColors.textPrimary,
+      bodyColor: palette.textPrimary,
+      displayColor: palette.textPrimary,
     );
 
     OutlineInputBorder inputBorder(Color color, [double width = 1]) {
@@ -86,145 +108,222 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      colorScheme: scheme,
+      brightness: brightness,
+      colorScheme: palette.scheme,
+      scaffoldBackgroundColor: palette.background,
       textTheme: textTheme,
-      scaffoldBackgroundColor: AppColors.background,
+      canvasColor: palette.background,
+      dividerColor: palette.border,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: palette.background,
+        foregroundColor: palette.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
+        centerTitle: false,
         surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-        ),
-        titleTextStyle: AppFonts.heading(size: 16),
-        iconTheme: const IconThemeData(color: AppColors.textSecondary),
+        systemOverlayStyle: palette.overlay,
+        titleTextStyle: AppFonts.heading(size: 16, letterSpacing: 0.35),
+        iconTheme: IconThemeData(color: palette.textPrimary),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surface,
+        color: palette.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: palette.border),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.cyan,
-          foregroundColor: Colors.white,
+          backgroundColor: palette.primary,
+          foregroundColor: palette.scheme.onPrimary,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            fontSize: 14.5,
+            letterSpacing: 0.1,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.textPrimary,
-          backgroundColor: Colors.white,
-          side: const BorderSide(color: AppColors.border),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          foregroundColor: palette.textPrimary,
+          backgroundColor: palette.surface,
+          side: BorderSide(color: palette.border),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.violet,
+          foregroundColor: palette.primary,
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: palette.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
         ),
-        border: inputBorder(AppColors.border),
-        enabledBorder: inputBorder(AppColors.border),
-        focusedBorder: inputBorder(AppColors.violet, 1.5),
-        labelStyle: const TextStyle(color: AppColors.textSecondary),
-        hintStyle: const TextStyle(color: AppColors.textMuted),
-        prefixIconColor: AppColors.violet,
+        border: inputBorder(palette.border),
+        enabledBorder: inputBorder(palette.border),
+        focusedBorder: inputBorder(palette.focusedRing, 1.4),
+        errorBorder: inputBorder(palette.scheme.error),
+        focusedErrorBorder: inputBorder(palette.scheme.error, 1.5),
+        labelStyle: TextStyle(color: palette.textSecondary),
+        hintStyle: TextStyle(color: palette.textMuted),
+        prefixIconColor: palette.primary,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.textPrimary,
-        contentTextStyle: const TextStyle(color: Colors.white),
+        backgroundColor: palette.inverseSurface,
+        contentTextStyle: TextStyle(
+          color: palette.onInverseSurface,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.surface,
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
         titleTextStyle: AppFonts.heading(size: 18),
-        contentTextStyle: const TextStyle(
-          color: AppColors.textSecondary,
+        contentTextStyle: TextStyle(
+          color: palette.textSecondary,
           fontSize: 14,
           height: 1.5,
         ),
       ),
-      listTileTheme: const ListTileThemeData(
-        textColor: AppColors.textPrimary,
-        iconColor: AppColors.violet,
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.surface,
+        selectedColor: palette.primary.withValues(alpha: isDark ? 0.28 : 0.14),
+        side: BorderSide(color: palette.border),
+        labelStyle: TextStyle(
+          color: palette.textSecondary,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(99),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        textColor: palette.textPrimary,
+        iconColor: palette.primary,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           return states.contains(WidgetState.selected)
-              ? AppColors.violet
-              : AppColors.textMuted;
+              ? palette.primary
+              : palette.textMuted;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           return states.contains(WidgetState.selected)
-              ? AppColors.violet.withValues(alpha: 0.25)
-              : AppColors.border;
+              ? palette.primary.withValues(alpha: 0.25)
+              : palette.border;
         }),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.violet,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.primary,
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
+      dividerTheme: DividerThemeData(
+        color: palette.border,
         thickness: 1,
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.violet,
-        foregroundColor: Colors.white,
-        elevation: 2,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: palette.primary,
+        foregroundColor: palette.scheme.onPrimary,
+        elevation: 1,
       ),
     );
   }
 }
 
+class _ThemePalette {
+  const _ThemePalette({
+    required this.scheme,
+    required this.background,
+    required this.surface,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.textMuted,
+    required this.border,
+    required this.primary,
+    required this.focusedRing,
+    required this.inverseSurface,
+    required this.onInverseSurface,
+    required this.overlay,
+  });
+
+  final ColorScheme scheme;
+  final Color background;
+  final Color surface;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color textMuted;
+  final Color border;
+  final Color primary;
+  final Color focusedRing;
+  final Color inverseSurface;
+  final Color onInverseSurface;
+  final SystemUiOverlayStyle overlay;
+}
+
 class AppBackground extends StatelessWidget {
   final Widget child;
+  final Color? tintColor;
+  final bool quiet;
 
-  const AppBackground({super.key, required this.child});
+  const AppBackground({
+    super.key,
+    required this.child,
+    this.tintColor,
+    this.quiet = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(color: AppColors.background, child: child);
+    return PeacefulBackground(
+      tintColor: tintColor,
+      quiet: quiet,
+      child: child,
+    );
   }
 }
 
-/// White rounded card, same as the website cards.
+/// Elevated surface card with a crisp hairline border. Minimal hybrid:
+/// depth comes from borders and spacing, not from tinted shadows.
 class GlassCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final bool glow;
+  final Color? color;
+  final double radius;
 
   const GlassCard({
     super.key,
@@ -232,35 +331,44 @@ class GlassCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(18),
     this.onTap,
     this.glow = false,
+    this.color,
+    this.radius = 18,
   });
 
   @override
   Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(radius);
+    final background = color ?? AppColors.surface;
+    final border = Border.all(
+      color: glow ? AppColors.primary.withValues(alpha: 0.45) : AppColors.border,
+      width: glow ? 1.2 : 1,
+    );
+
+    if (onTap == null) {
+      return Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: borderRadius,
+          border: border,
+        ),
+        child: child,
+      );
+    }
+
     return Material(
-      color: Colors.transparent,
+      color: background,
+      borderRadius: borderRadius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        splashColor: AppColors.violet.withValues(alpha: 0.08),
-        highlightColor: AppColors.violet.withValues(alpha: 0.04),
-        child: Container(
+        borderRadius: borderRadius,
+        splashColor: AppColors.primary.withValues(alpha: 0.08),
+        highlightColor: AppColors.primary.withValues(alpha: 0.04),
+        child: Ink(
           padding: padding,
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: glow
-                  ? AppColors.violet.withValues(alpha: 0.45)
-                  : AppColors.border,
-              width: glow ? 1.5 : 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.cyan.withValues(alpha: glow ? 0.14 : 0.05),
-                blurRadius: glow ? 22 : 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            borderRadius: borderRadius,
+            border: border,
           ),
           child: child,
         ),
@@ -269,6 +377,8 @@ class GlassCard extends StatelessWidget {
   }
 }
 
+/// Flat emerald CTA. (Kept under the legacy name so existing screens migrate
+/// for free; gradients were intentionally removed from the design language.)
 class GradientButton extends StatelessWidget {
   final String label;
   final IconData? icon;
@@ -285,72 +395,56 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disabled = onPressed == null;
+    final disabled = onPressed == null || isLoading;
 
     return SizedBox(
       width: double.infinity,
-      height: 54,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: disabled
-              ? const LinearGradient(
-                  colors: [Color(0xFFCFCDE0), Color(0xFFCFCDE0)],
-                )
-              : AppGradients.primary,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: disabled
-              ? []
-              : [
-                  BoxShadow(
-                    color: const Color(0xFF5F50D7).withValues(alpha: 0.28),
-                    blurRadius: 22,
-                    offset: const Offset(0, 8),
+      height: 52,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: disabled ? AppColors.border : AppColors.primary,
+          foregroundColor: disabled ? AppColors.textMuted : AppColors.onPrimary,
+          disabledBackgroundColor: AppColors.border,
+          disabledForegroundColor: AppColors.textMuted,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+        ),
+        child: isLoading
+            ? SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: AppColors.onPrimary,
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 20, color: disabled ? AppColors.textMuted : AppColors.onPrimary),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: disabled ? AppColors.textMuted : AppColors.onPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      letterSpacing: 0.2,
+                    ),
                   ),
                 ],
-        ),
-        child: ElevatedButton(
-          onPressed: isLoading ? null : onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-          child: isLoading
-              ? const SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, size: 20, color: Colors.white),
-                      const SizedBox(width: 8),
-                    ],
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ],
-                ),
-        ),
+              ),
       ),
     );
   }
 }
 
-/// Small uppercase violet label, like the website "eyebrow".
+/// Small uppercase emerald eyebrow label used above dashboard & form sections.
 class SectionLabel extends StatelessWidget {
   final String text;
   final EdgeInsetsGeometry padding;
@@ -358,7 +452,7 @@ class SectionLabel extends StatelessWidget {
   const SectionLabel(
     this.text, {
     super.key,
-    this.padding = const EdgeInsets.only(bottom: 12),
+    this.padding = const EdgeInsets.only(bottom: 11),
   });
 
   @override
@@ -367,11 +461,11 @@ class SectionLabel extends StatelessWidget {
       padding: padding,
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.violet,
-          fontWeight: FontWeight.w600,
-          fontSize: 12,
-          letterSpacing: 1.2,
+        style: TextStyle(
+          color: AppColors.primary,
+          fontWeight: FontWeight.w800,
+          fontSize: 11.5,
+          letterSpacing: 1.4,
         ),
       ),
     );
@@ -394,28 +488,42 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = accent ?? AppColors.violet;
+    final color = accent ?? AppColors.primary;
 
     return GlassCard(
+      padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
-            height: 38,
-            width: 38,
+            height: 36,
+            width: 36,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(icon, color: color, size: 19),
+            child: Icon(icon, color: color, size: 18),
           ),
-          Text(value, style: AppFonts.heading(size: 26, weight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: AppFonts.heading(size: 25, weight: FontWeight.w700),
+              ),
+            ),
+          ),
           Text(
             title,
-            style: const TextStyle(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 12.5,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],

@@ -2,26 +2,83 @@ name: Build SHIKHAR APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish a GitHub Release + version.json after the build (students get the update prompt)'
+        required: true
+        type: choice
+        options: ['true', 'false']
+        default: 'true'
+      force_update:
+        description: 'Mark this release as mandatory (students cannot dismiss the update prompt)'
+        required: true
+        type: choice
+        options: ['false', 'true']
+        default: 'false'
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
 
 jobs:
+  web:
+    # Continuous verification that the Flutter web target still compiles,
+    # tests pass and the bundle is produced. Does not publish anything.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web project
+        run: |
+          flutter create --platforms=web --org com.shikhar --project-name shikhar .
+          rm -f test/widget_test.dart
+
+      - name: Brand web skeleton
+        run: python3 tool/brand_web.py
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Build web release
+        # Root base-href: the artifact works on any static host (Netlify Drop, Vercel, local http.server).
+        # GitHub Pages project site (/shikhar/) is handled by deploy-web.yml's base_href input.
+        # dart-defines are REQUIRED — without them the web build ships with no backend (white/dead app).
+        run: |
+          flutter build web --release --base-href / \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
+
+      - name: Upload web bundle
+        uses: actions/upload-artifact@v6
+        with:
+          name: SHIKHAR-web
+          path: build/web
+
   build:
     runs-on: ubuntu-latest
+    permissions:
+      # Needed to create/refresh the Release that carries the APK + version.json.
+      # Fork PRs still receive a read-only token, and the publish step is skipped for PRs.
+      contents: write
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Show repo root files (debug)
-        run: |
-          echo "=== Root files ==="
-          ls -la
-          echo "=== PNG files in repo ==="
-          find . -iname "*.png" -not -path "./.git/*"
+        uses: actions/checkout@v6
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -33,12 +90,11 @@ jobs:
           cache: true
 
       - name: Generate Android project
-        run: flutter create --platforms=android --org com.shikhar --project-name shikhar .
+        run: |
+          flutter create --platforms=android --org com.shikhar --project-name shikhar .
+          rm -f test/widget_test.dart
 
-      - name: Remove default test file
-        run: rm -rf test
-
-      - name: Force compileSdk 36 in app module
+      - name: Set compileSdk 36
         run: |
           python3 - <<'PY'
           import re
@@ -55,10 +111,9 @@ jobs:
               path = groovy_path
               replacement = "compileSdk 36"
           else:
-              sys.exit("ERROR: android/app ki Gradle file nahi mili")
+              sys.exit("ERROR: android/app Gradle file not found")
 
           text = path.read_text()
-
           new_text, count = re.subn(
               r"^(\s*)compileSdk(?:Version)?\b.*$",
               lambda m: m.group(1) + replacement,
@@ -67,16 +122,14 @@ jobs:
           )
 
           if count == 0:
-              sys.exit("ERROR: compileSdk line nahi mili")
+              sys.exit("ERROR: compileSdk entry not found")
 
           path.write_text(new_text)
           print(f"Updated {count} compileSdk line(s) in {path}")
           PY
+          grep -n "compileSdk" android/app/build.gradle*
 
-      - name: Verify compileSdk
-        run: grep -n "compileSdk" android/app/build.gradle*
-
-      - name: Add Internet permission
+      - name: Ensure Internet permission
         run: |
           python3 - <<'PY'
           import re
@@ -87,8 +140,8 @@ jobs:
           text = manifest.read_text()
           permission = '<uses-permission android:name="android.permission.INTERNET"/>'
 
-          if permission in text:
-              print("Internet permission already present")
+          if "android.permission.INTERNET" in text:
+              print("INTERNET permission already present")
           else:
               text, count = re.subn(
                   r"(<application\b)",
@@ -97,14 +150,11 @@ jobs:
                   count=1,
               )
               if count == 0:
-                  sys.exit("ERROR: <application> tag nahi mila manifest me")
+                  sys.exit("ERROR: <application> tag not found in AndroidManifest.xml")
               manifest.write_text(text)
-              print("Internet permission added")
+              print("INTERNET permission added")
           PY
-
-      - name: Verify Internet permission in source manifest
-        run: |
-          grep -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml || (echo "ERROR: INTERNET permission missing in source manifest" && exit 1)
+          grep -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml
 
       - name: Set custom app icon
         run: |
@@ -117,8 +167,7 @@ jobs:
 
           src = Path("app_icon.png")
           if not src.exists():
-              print("WARNING: app_icon.png root me nahi mili. Default icon use hoga.")
-              print("Root files:", sorted(p.name for p in Path(".").iterdir()))
+              print("WARNING: app_icon.png not found at repo root; using default Flutter icon.")
               sys.exit(0)
 
           adaptive = Path("android/app/src/main/res/mipmap-anydpi-v26")
@@ -140,11 +189,46 @@ jobs:
               print(f"Icon written: {out} ({size}px)")
           PY
 
-      - name: Flutter pub get
+      - name: Install dependencies
         run: flutter pub get
 
-      - name: Flutter analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Analyze Dart code
+        run: |
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import sys
+
+          proc = subprocess.run(
+              ["flutter", "analyze", "--no-fatal-infos"],
+              text=True,
+              capture_output=True,
+          )
+          output = proc.stdout + proc.stderr
+          print(output)
+
+          pattern = re.compile(
+              r"^\s*(error|warning)\s+[•-]\s+(.*?)\s+[•-]\s+([^:\s]+):(\d+):(\d+)\s+[•-]\s+(\S+)\s*$"
+          )
+          matched = 0
+          for line in output.splitlines():
+              m = pattern.match(line)
+              if m:
+                  matched += 1
+                  level, msg, file_path, line_no, col_no, code = m.groups()
+                  print(
+                      f"::{level} file={file_path},line={line_no},col={col_no},title={code}::{msg}"
+                  )
+
+          if proc.returncode != 0 and matched == 0:
+              for line in [ln.strip() for ln in output.splitlines() if ln.strip()][:20]:
+                  print(f"::error::{line}")
+
+          sys.exit(proc.returncode)
+          PY
+
+      - name: Run unit tests
+        run: flutter test
 
       - name: Build release APK
         run: |
@@ -156,11 +240,61 @@ jobs:
         run: |
           FILE=$(find android/app/build build/app/intermediates -path "*merged_manifest*release*" -name "AndroidManifest.xml" 2>/dev/null | head -n 1)
           echo "Merged manifest: $FILE"
-          grep -q "android.permission.INTERNET" "$FILE" || (echo "ERROR: INTERNET missing in release APK manifest" && exit 1)
+          test -n "$FILE" || (echo "ERROR: merged release manifest not found" && exit 1)
+          grep -q "android.permission.INTERNET" "$FILE" || (echo "ERROR: INTERNET permission missing in release manifest" && exit 1)
           echo "INTERNET permission confirmed in release build"
 
+      - name: Prepare cloud-update assets
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/shikhar.apk
+          export SHIKHAR_FORCE="${{ github.event.inputs.force_update }}"
+          export SHIKHAR_NOTES="$(git log --pretty=format:'• %s' -5)"
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+
+          pubspec = pathlib.Path("pubspec.yaml").read_text()
+          match = re.search(r"^version:\s*([0-9A-Za-z.-]+)\+([0-9]+)\s*$", pubspec, re.M)
+          if not match:
+              raise SystemExit("ERROR: 'version: x.y.z+N' not found in pubspec.yaml")
+
+          name, code = match.group(1), int(match.group(2))
+          notes = os.environ.get("SHIKHAR_NOTES") or "SHIKHAR update"
+          force = os.environ.get("SHIKHAR_FORCE", "false").strip().lower() == "true"
+
+          manifest = {
+              "version_name": name,
+              "version_code": code,
+              "apk_url": "https://github.com/adityapandit-bit/shikhar/releases/latest/download/shikhar.apk",
+              "notes": notes,
+              "force": force,
+          }
+          pathlib.Path("dist/version.json").write_text(json.dumps(manifest, indent=2))
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || github.event.inputs.publish_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME=$(python3 -c "import pathlib,re;print(re.search(r'^version:\s*([0-9A-Za-z.-]+)\+', pathlib.Path('pubspec.yaml').read_text(), re.M).group(1))")
+          VERSION_CODE=$(python3 -c "import pathlib,re;print(re.search(r'^version:\s*[0-9A-Za-z.-]+\+([0-9]+)', pathlib.Path('pubspec.yaml').read_text(), re.M).group(1))")
+          TAG="v${VERSION_NAME}+${VERSION_CODE}"
+          echo "Publishing release ${TAG}"
+          # Re-creating the same tag keeps repeat builds idempotent.
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" \
+            --target "${{ github.sha }}" \
+            --title "SHIKHAR ${VERSION_NAME} (build ${VERSION_CODE})" \
+            --notes "Automated release from CI. Installed apps will prompt students to update." \
+            dist/shikhar.apk dist/version.json
+
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: SHIKHAR-APK
           path: build/app/outputs/flutter-apk/app-release.apk

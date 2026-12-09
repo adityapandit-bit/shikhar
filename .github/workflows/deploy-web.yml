@@ -1,0 +1,81 @@
+name: Deploy SHIKHAR Web
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_href:
+        description: 'Base href for the site (GitHub Pages project site -> /shikhar/)'
+        required: true
+        type: string
+        default: '/shikhar/'
+      publish:
+        description: 'Deploy to GitHub Pages after building (requires Pages enabled in repo settings)'
+        required: true
+        type: choice
+        options: ['false', 'true']
+        default: 'false'
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web project
+        run: |
+          flutter create --platforms=web --org com.shikhar --project-name shikhar .
+          rm -f test/widget_test.dart
+
+      - name: Brand web skeleton
+        run: python3 tool/brand_web.py
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Build web release
+        # dart-defines are REQUIRED — without them the web build ships with no backend.
+        run: |
+          flutter build web --release --base-href "${{ inputs.base_href }}" \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="${{ secrets.SUPABASE_PUBLISHABLE_KEY }}"
+
+      - name: Configure Pages
+        if: inputs.publish == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: inputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    if: inputs.publish == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
