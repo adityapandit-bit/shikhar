@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/auth/dashboard/admin_dashboard.dart';
 import '../../features/home/welcome_screen.dart';
 import '../../features/students/student_dashboard.dart';
+import '../../shared/ui.dart';
 import '../config/supabase_config.dart';
+import '../theme/app_theme.dart';
 import 'role_service.dart';
 
 class AuthGate extends StatefulWidget {
@@ -15,8 +17,8 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  static const Color background = Color(0xFF090D0B);
-  static const Color green = Color(0xFF35E879);
+  static const Color background = Color(0xFFFBFAF6);
+  static const Color green = Color(0xFF3E9C63);
 
   bool _checking = true;
   Widget _screen = const WelcomeScreen();
@@ -70,10 +72,26 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (_checking) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: background,
-        body: Center(
-          child: CircularProgressIndicator(color: green),
+        body: AppBackground(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SummitMark(size: 44),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: green.withValues(alpha: 0.8),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/state/study_progress.dart';
 import '../../core/theme/app_theme.dart';
 
 final _db = Supabase.instance.client;
@@ -107,7 +108,7 @@ class _StudentTestsHomeState extends State<StudentTestsHome> {
                       children: [
                         Text(
                           programme,
-                          style: AppFonts.heading(size: 28, weight: FontWeight.w800),
+                          style: AppFonts.display(size: 27),
                         ),
                         const SizedBox(height: 7),
                         const Text(
@@ -305,7 +306,7 @@ class _TestListScreenState extends State<_TestListScreen> {
                       children: [
                         Text(
                           widget.subjectName,
-                          style: AppFonts.heading(size: 27, weight: FontWeight.w800),
+                          style: AppFonts.display(size: 27),
                         ),
                         const SizedBox(height: 20),
                         SectionLabel('${tests.length} PUBLISHED TESTS'),
@@ -541,6 +542,8 @@ class _TakeTestScreenState extends State<_TakeTestScreen> {
       if (rows.isNotEmpty) {
         await _db.from('test_answers').insert(rows);
       }
+
+      StudyProgress.instance.recordTestSubmit();
 
       if (!mounted) return;
 

@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/auth/role_service.dart';
 import '../../core/config/supabase_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/study_theme.dart';
+import '../../shared/ui.dart';
 import '../students/student_dashboard.dart';
 import 'dashboard/admin_dashboard.dart';
 
@@ -111,12 +113,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+
     return Scaffold(
+      backgroundColor: palette.paper,
       body: AppBackground(
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(22),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Form(
@@ -124,83 +129,39 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 16),
-                      Center(
-                        child: Container(
-                          height: 84,
-                          width: 84,
-                          decoration: BoxDecoration(
-                            gradient: AppGradients.primary,
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.violet.withValues(alpha: 0.3),
-                                blurRadius: 24,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
+                      Row(
+                        children: [
+                          CircleIconButton(
+                            icon: Icons.arrow_back_rounded,
+                            onTap: () => Navigator.of(context).maybePop(),
                           ),
-                          child: const Icon(
-                            Icons.trending_up_rounded,
-                            color: Colors.white,
-                            size: 44,
-                          ),
-                        ),
+                          const Spacer(),
+                          const Wordmark(compact: true, showTagline: false),
+                        ],
                       ),
-                      const SizedBox(height: 18),
-                      const Text(
-                        'SHIKHAR',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 3,
-                        ),
+                      const SizedBox(height: 30),
+                      Text(
+                        'Welcome back',
+                        style: AppFonts.display(size: 32, color: palette.ink),
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'LEARN  •  GROW  •  ACHIEVE',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.violet,
-                          fontSize: 11,
-                          letterSpacing: 2,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Sign in with the school email your teacher gave you.',
+                        style: AppFonts.body(size: 13.5, color: palette.body),
                       ),
-                      const SizedBox(height: 36),
+                      const SizedBox(height: 24),
                       GlassCard(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Text(
-                              'Welcome Back',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Login to continue your learning journey.',
-                              style: TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 14,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
                             TextFormField(
                               controller: emailController,
                               keyboardType: TextInputType.emailAddress,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppFonts.body(size: 14, color: palette.ink),
                               decoration: const InputDecoration(
-                                labelText: 'Email Address',
-                                prefixIcon: Icon(Icons.email_outlined),
+                                labelText: 'Email address',
+                                prefixIcon: Icon(Icons.alternate_email_rounded),
                               ),
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) {
@@ -212,16 +173,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 14),
                             TextFormField(
                               controller: passwordController,
                               obscureText: obscurePassword,
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
-                              ),
+                              style: AppFonts.body(size: 14, color: palette.ink),
                               decoration: InputDecoration(
                                 labelText: 'Password',
-                                prefixIcon: const Icon(Icons.lock_outline),
+                                prefixIcon: const Icon(Icons.lock_outline_rounded),
                                 suffixIcon: IconButton(
                                   onPressed: () => setState(
                                     () => obscurePassword = !obscurePassword,
@@ -230,7 +189,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     obscurePassword
                                         ? Icons.visibility_outlined
                                         : Icons.visibility_off_outlined,
-                                    color: AppColors.textSecondary,
+                                    color: palette.body,
+                                    size: 19,
                                   ),
                                 ),
                               ),
@@ -245,35 +205,44 @@ class _LoginScreenState extends State<LoginScreen> {
                               alignment: Alignment.centerRight,
                               child: TextButton(
                                 onPressed: resetPassword,
-                                child: const Text('Forgot Password?'),
+                                child: Text(
+                                  'Forgot password?',
+                                  style: AppFonts.body(
+                                    size: 12.5,
+                                    color: palette.accent,
+                                    weight: FontWeight.w500,
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             GradientButton(
-                              label: 'LOGIN',
-                              icon: Icons.login_rounded,
+                              label: 'Sign in',
+                              icon: Icons.arrow_forward_rounded,
                               isLoading: isLoading,
                               onPressed: isLoading ? null : login,
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 28),
-                      const Text(
-                        'Your School. Your Growth. Your Future.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
+                      const SizedBox(height: 20),
+                      Center(
+                        child: Text(
+                          'Trouble signing in? Ask your class teacher to '
+                          'reset your school account.',
+                          textAlign: TextAlign.center,
+                          style: AppFonts.body(size: 11.5, color: palette.muted),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'SHIKHAR © 2026',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 11,
+                      const SizedBox(height: 10),
+                      Center(
+                        child: Text(
+                          'SHIKHAR © 2026',
+                          style: AppFonts.label(
+                            size: 9.5,
+                            color: palette.muted,
+                            spacing: 1.2,
+                          ),
                         ),
                       ),
                     ],

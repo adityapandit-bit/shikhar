@@ -1,288 +1,233 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/data/student_repository.dart';
+import '../../core/state/study_progress.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/study_theme.dart';
+import '../../shared/ui.dart';
+import 'student_tests.dart';
 
-final _db = Supabase.instance.client;
+/// Learn tab: every subject the teacher published for the student's class.
+class StudentLibraryView extends StatelessWidget {
+  const StudentLibraryView({
+    super.key,
+    required this.profile,
+    required this.subjects,
+    required this.onRefresh,
+    required this.onOpenSubject,
+  });
 
-// =========================================================
-// SUBJECTS: ONLY THE STUDENT'S ASSIGNED PROGRAMME
-// =========================================================
-
-class StudentClassesScreen extends StatefulWidget {
-  const StudentClassesScreen({super.key});
-
-  @override
-  State<StudentClassesScreen> createState() => _StudentClassesScreenState();
-}
-
-class _StudentClassesScreenState extends State<StudentClassesScreen> {
-  bool loading = true;
-  String? error;
-  String programme = '';
-  List<Map<String, dynamic>> subjects = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      loading = true;
-      error = null;
-    });
-
-    try {
-      final user = _db.auth.currentUser;
-
-      if (user == null) {
-        throw Exception('No active session.');
-      }
-
-      final profile = await _db
-          .from('profiles')
-          .select('assigned_class_id, learning_classes(name)')
-          .eq('id', user.id)
-          .maybeSingle();
-
-      if (profile == null) {
-        throw Exception('Student profile not found.');
-      }
-
-      final classId = profile['assigned_class_id']?.toString();
-
-      if (classId == null || classId.isEmpty) {
-        if (!mounted) return;
-
-        setState(() {
-          programme = 'Not assigned';
-          subjects = [];
-          loading = false;
-        });
-        return;
-      }
-
-      final classData = profile['learning_classes'];
-
-      final subjectData = await _db
-          .from('learning_subjects')
-          .select('id, name, description')
-          .eq('class_id', classId)
-          .eq('is_active', true)
-          .order('name');
-
-      if (!mounted) return;
-
-      setState(() {
-        programme = classData is Map && classData['name'] != null
-            ? classData['name'].toString()
-            : 'My Programme';
-
-        subjects = List<Map<String, dynamic>>.from(subjectData);
-        loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        error = e.toString();
-        loading = false;
-      });
-    }
-  }
+  final StudentProfile? profile;
+  final List<SubjectSummary> subjects;
+  final Future<void> Function() onRefresh;
+  final ValueChanged<SubjectSummary> onOpenSubject;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('STUDY'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh',
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: AppBackground(
-        child: loading
-            ? const Center(child: CircularProgressIndicator())
-            : error != null
-                ? _ErrorView(
-                    message: 'Could not load your subjects.\n$error',
-                    onRetry: _load,
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-                      children: [
-                        Text(
-                          programme,
-                          style: AppFonts.heading(
-                            size: 28,
-                            weight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        const Text(
-                          'Choose a subject to continue learning.',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        const SectionLabel('MY SUBJECTS'),
-                        if (programme == 'Not assigned')
-                          const _EmptyCard(
-                            icon: Icons.school_outlined,
-                            title: 'Programme not assigned',
-                            subtitle:
-                                'Ask your administrator to assign your class or programme.',
-                          )
-                        else if (subjects.isEmpty)
-                          const _EmptyCard(
-                            icon: Icons.menu_book_outlined,
-                            title: 'No subjects available',
-                            subtitle:
-                                'Your programme has no active subjects yet.',
-                          )
-                        else
-                          ...subjects.map(_subjectCard),
-                      ],
-                    ),
-                  ),
-      ),
-    );
-  }
+    final palette = StudyTheme.of(context);
+    final totalChapters =
+        subjects.fold<int>(0, (sum, subject) => sum + subject.chapterCount);
 
-  Widget _subjectCard(Map<String, dynamic> subject) {
-    final title = subject['name']?.toString() ?? 'Untitled subject';
-    final description = subject['description']?.toString().trim() ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GlassCard(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => _ChaptersScreen(
-                subjectId: subject['id'].toString(),
-                subjectName: title,
-                programme: programme,
-              ),
-            ),
-          );
-        },
-        child: Row(
+    return SafeArea(
+      child: RefreshIndicator(
+        color: palette.accent,
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
           children: [
-            _GradientIcon(
-              icon: _subjectIcon(title),
+            const Wordmark(),
+            const SizedBox(height: 22),
+            Text(
+              'Your shelf',
+              style: AppFonts.display(size: 29, color: palette.ink),
             ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppFonts.heading(size: 16),
+            const SizedBox(height: 6),
+            Text(
+              '${subjects.length} subjects · $totalChapters chapters, '
+              'all from your class.',
+              style: AppFonts.body(size: 13.5, color: palette.body),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                TagPill(
+                  text: (profile?.className ?? 'NOT ASSIGNED').toUpperCase(),
+                  color: palette.amber,
+                  background: palette.amberSoft,
+                  icon: Icons.school_outlined,
+                ),
+                const SizedBox(width: 8),
+                TagPill(
+                  text: '${StudyProgress.instance.chaptersOpened} OPENED',
+                  color: palette.accent,
+                  background: palette.accentSoft,
+                  icon: Icons.bookmark_border_rounded,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            const SectionLabel('SUBJECTS'),
+            if (subjects.isEmpty)
+              const EmptyState(
+                icon: Icons.menu_book_outlined,
+                title: 'Nothing on the shelf yet',
+                subtitle:
+                    'Your teacher has not published subjects for your class. '
+                    'Check back after the next update.',
+              )
+            else
+              for (var i = 0; i < subjects.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _SubjectCard(
+                    subject: subjects[i],
+                    index: i,
+                    onTap: () => onOpenSubject(subjects[i]),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description.isEmpty
-                        ? 'Open chapters and learning material'
-                        : description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
+                ),
+            const SizedBox(height: 6),
+            Center(
+              child: Text(
+                'Published by Ramas Academy teachers',
+                style: AppFonts.label(
+                  size: 9.5,
+                  color: palette.muted,
+                  spacing: 1.2,
+                ),
               ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: AppColors.textMuted,
-              size: 15,
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  IconData _subjectIcon(String name) {
-    final value = name.toLowerCase();
+class _SubjectCard extends StatelessWidget {
+  const _SubjectCard({
+    required this.subject,
+    required this.index,
+    required this.onTap,
+  });
 
-    if (value.contains('math')) {
-      return Icons.calculate_outlined;
-    }
+  final SubjectSummary subject;
+  final int index;
+  final VoidCallback onTap;
 
-    if (value.contains('physics') ||
-        value.contains('chemistry') ||
-        value.contains('science')) {
+  @override
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+    final opened = StudyProgress.instance.chaptersOpenedIn(subject.name);
+    final ratio = subject.chapterCount == 0
+        ? 0.0
+        : (opened / subject.chapterCount).clamp(0.0, 1.0).toDouble();
+
+    final accents = [
+      palette.green,
+      const Color(0xFF3F8F8A),
+      palette.amber,
+      palette.blue,
+      const Color(0xFF6C55A8),
+    ];
+    final tint = accents[index % accents.length];
+
+    return GlassCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                height: 46,
+                width: 46,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(
+                  _iconFor(subject.name),
+                  color: tint,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      subject.name,
+                      style: AppFonts.heading(
+                        size: 16,
+                        color: palette.ink,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      opened == 0
+                          ? '${subject.chapterCount} chapters · not started'
+                          : 'Chapter $opened of ${subject.chapterCount} in progress',
+                      style: AppFonts.body(size: 12, color: palette.body),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: palette.muted),
+            ],
+          ),
+          if (subject.chapterCount > 0) ...[
+            const SizedBox(height: 14),
+            TrackBar(value: ratio, height: 4, color: tint),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static IconData _iconFor(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('math')) return Icons.functions_rounded;
+    if (lower.contains('science') ||
+        lower.contains('physics') ||
+        lower.contains('chem') ||
+        lower.contains('bio')) {
       return Icons.science_outlined;
     }
-
-    if (value.contains('computer')) {
-      return Icons.computer_outlined;
+    if (lower.contains('social') || lower.contains('history')) {
+      return Icons.public_rounded;
     }
-
-    if (value.contains('history') ||
-        value.contains('geography') ||
-        value.contains('social')) {
-      return Icons.public_outlined;
-    }
-
-    if (value.contains('account')) {
-      return Icons.account_balance_outlined;
-    }
-
-    if (value.contains('business') || value.contains('economics')) {
-      return Icons.business_center_outlined;
-    }
-
-    if (value.contains('english') || value.contains('hindi')) {
+    if (lower.contains('english') || lower.contains('hindi')) {
       return Icons.translate_rounded;
     }
-
+    if (lower.contains('computer')) return Icons.memory_rounded;
     return Icons.menu_book_outlined;
   }
 }
 
-// =========================================================
-// CHAPTERS
-// =========================================================
-
-class _ChaptersScreen extends StatefulWidget {
-  final String subjectId;
-  final String subjectName;
-  final String programme;
-
-  const _ChaptersScreen({
-    required this.subjectId,
-    required this.subjectName,
-    required this.programme,
+/// Chapters of one subject.
+class SubjectChaptersScreen extends StatefulWidget {
+  const SubjectChaptersScreen({
+    super.key,
+    required this.subject,
+    required this.className,
   });
 
+  final SubjectSummary subject;
+  final String className;
+
   @override
-  State<_ChaptersScreen> createState() => _ChaptersScreenState();
+  State<SubjectChaptersScreen> createState() => _SubjectChaptersScreenState();
 }
 
-class _ChaptersScreenState extends State<_ChaptersScreen> {
-  bool loading = true;
-  String? error;
-  List<Map<String, dynamic>> chapters = [];
+class _SubjectChaptersScreenState extends State<SubjectChaptersScreen> {
+  bool _loading = true;
+  String? _error;
+  List<ChapterSummary> _chapters = const [];
 
   @override
   void initState() {
@@ -292,197 +237,187 @@ class _ChaptersScreenState extends State<_ChaptersScreen> {
 
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      error = null;
+      _loading = true;
+      _error = null;
     });
 
     try {
-      final data = await _db
-          .from('learning_chapters')
-          .select('id, title, description, chapter_number')
-          .eq('subject_id', widget.subjectId)
-          .eq('is_published', true)
-          .order('chapter_number');
-
+      final chapters = await StudentRepository.loadChapters(widget.subject.id);
       if (!mounted) return;
-
       setState(() {
-        chapters = List<Map<String, dynamic>>.from(data);
-        loading = false;
+        _chapters = chapters;
+        _loading = false;
       });
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
-
       setState(() {
-        error = e.toString();
-        loading = false;
+        _error = error.toString();
+        _loading = false;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.subjectName.toUpperCase()),
-        actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: AppBackground(
-        child: loading
-            ? const Center(child: CircularProgressIndicator())
-            : error != null
-                ? _ErrorView(
-                    message: 'Could not load chapters.\n$error',
-                    onRetry: _load,
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-                      children: [
-                        Text(
-                          widget.subjectName,
-                          style: AppFonts.heading(
-                            size: 28,
-                            weight: FontWeight.w800,
+    final palette = StudyTheme.of(context);
+
+    return StudentPage(
+      title: widget.subject.name,
+      actions: [
+        IconButton(
+          onPressed: _load,
+          icon: Icon(Icons.refresh_rounded, size: 20, color: palette.body),
+        ),
+      ],
+      child: _loading
+          ? const LoadingState(label: 'Loading chapters')
+          : _error != null
+              ? ErrorState(message: 'Could not load chapters.\n$_error', onRetry: _load)
+              : RefreshIndicator(
+                  color: palette.accent,
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      Text(
+                        widget.subject.name,
+                        style: AppFonts.display(size: 28, color: palette.ink),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${widget.className} · ${_chapters.length} chapters',
+                        style: AppFonts.body(size: 13, color: palette.body),
+                      ),
+                      const SizedBox(height: 18),
+                      TrackBar(
+                        value: _chapters.isEmpty
+                            ? 0.0
+                            : (StudyProgress.instance
+                                        .chaptersOpenedIn(widget.subject.name) /
+                                    _chapters.length)
+                                .clamp(0.0, 1.0)
+                                .toDouble(),
+                        height: 4,
+                      ),
+                      const SizedBox(height: 22),
+                      const SectionLabel('CHAPTERS'),
+                      if (_chapters.isEmpty)
+                        const EmptyState(
+                          icon: Icons.library_books_outlined,
+                          title: 'No chapters published',
+                          subtitle: 'Published chapters will appear here.',
+                        )
+                      else
+                        GlassCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
+                          child: Column(
+                            children: [
+                              for (var i = 0; i < _chapters.length; i++) ...[
+                                _ChapterRow(
+                                  chapter: _chapters[i],
+                                  subject: widget.subject,
+                                  className: widget.className,
+                                  total: _chapters.length,
+                                ),
+                                if (i != _chapters.length - 1)
+                                  Divider(height: 1, color: palette.hairline),
+                              ],
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          widget.programme,
-                          style: const TextStyle(
-                            color: AppColors.violet,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 22),
-                        SectionLabel(
-                          '${chapters.length} PUBLISHED CHAPTERS',
-                        ),
-                        if (chapters.isEmpty)
-                          const _EmptyCard(
-                            icon: Icons.library_books_outlined,
-                            title: 'No chapters published',
-                            subtitle:
-                                'Published chapters will appear here.',
-                          )
-                        else
-                          ...chapters.map(_chapterCard),
-                      ],
-                    ),
-                  ),
-      ),
-    );
-  }
-
-  Widget _chapterCard(Map<String, dynamic> chapter) {
-    final title = chapter['title']?.toString() ?? 'Untitled chapter';
-    final description = chapter['description']?.toString().trim() ?? '';
-    final number = chapter['chapter_number'];
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GlassCard(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => _ChapterDetailScreen(
-                chapterId: chapter['id'].toString(),
-                chapterTitle: title,
-                subjectName: widget.subjectName,
-              ),
-            ),
-          );
-        },
-        child: Row(
-          children: [
-            Container(
-              height: 48,
-              width: 48,
-              decoration: BoxDecoration(
-                color: AppColors.violet.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Center(
-                child: Text(
-                  number?.toString() ?? '•',
-                  style: AppFonts.heading(
-                    size: 17,
-                    color: AppColors.violet,
+                    ],
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppFonts.heading(size: 15.5),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    description.isEmpty
-                        ? 'Open topics and learning resources'
-                        : description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: AppColors.textMuted,
-              size: 15,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
 
-// =========================================================
-// CHAPTER DETAILS: TOPICS + PDF RESOURCES
-// =========================================================
-
-class _ChapterDetailScreen extends StatefulWidget {
-  final String chapterId;
-  final String chapterTitle;
-  final String subjectName;
-
-  const _ChapterDetailScreen({
-    required this.chapterId,
-    required this.chapterTitle,
-    required this.subjectName,
+class _ChapterRow extends StatelessWidget {
+  const _ChapterRow({
+    required this.chapter,
+    required this.subject,
+    required this.className,
+    required this.total,
   });
 
+  final ChapterSummary chapter;
+  final SubjectSummary subject;
+  final String className;
+  final int total;
+
   @override
-  State<_ChapterDetailScreen> createState() =>
-      _ChapterDetailScreenState();
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+
+    return ActionRow(
+      iconWidget: Container(
+        height: 36,
+        width: 36,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: palette.accentSoft,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: Text(
+          chapter.number.isEmpty ? '•' : chapter.number,
+          style: AppFonts.heading(
+            size: 14,
+            color: palette.accent,
+            weight: FontWeight.w700,
+          ),
+        ),
+      ),
+      title: chapter.title,
+      subtitle: '${chapter.topicCount} topics · '
+          '${chapter.resourceCount} resources',
+      dense: true,
+      onTap: () {
+        StudyProgress.instance.recordChapterOpen(
+          chapter.id,
+          subject: subject.name,
+        );
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChapterScreen(
+              chapter: chapter,
+              subject: subject,
+              className: className,
+              total: total,
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
-class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
-  bool loading = true;
-  String? error;
+/// The chapter hub — practice, tests, homework, PDFs, the whole subject.
+class ChapterScreen extends StatefulWidget {
+  const ChapterScreen({
+    super.key,
+    required this.chapter,
+    required this.subject,
+    required this.className,
+    required this.total,
+  });
 
-  List<Map<String, dynamic>> topics = [];
-  List<Map<String, dynamic>> resources = [];
+  final ChapterSummary chapter;
+  final SubjectSummary subject;
+  final String className;
+  final int total;
+
+  @override
+  State<ChapterScreen> createState() => _ChapterScreenState();
+}
+
+class _ChapterScreenState extends State<ChapterScreen> {
+  bool _loading = true;
+  String? _error;
+  ChapterDetail _detail = const ChapterDetail(topics: [], resources: []);
 
   @override
   void initState() {
@@ -492,457 +427,597 @@ class _ChapterDetailScreenState extends State<_ChapterDetailScreen> {
 
   Future<void> _load() async {
     setState(() {
-      loading = true;
-      error = null;
+      _loading = true;
+      _error = null;
     });
 
     try {
-      final topicData = await _db
-          .from('learning_topics')
-          .select('id, title, content, topic_order')
-          .eq('chapter_id', widget.chapterId)
-          .eq('is_published', true)
-          .order('topic_order');
-
-      final resourceData = await _db
-          .from('learning_resources')
-          .select(
-            'id, title, description, resource_type, file_path, created_at',
-          )
-          .eq('chapter_id', widget.chapterId)
-          .eq('is_published', true)
-          .order('created_at', ascending: false);
-
+      final detail = await StudentRepository.loadChapter(widget.chapter.id);
       if (!mounted) return;
-
       setState(() {
-        topics = List<Map<String, dynamic>>.from(topicData);
-        resources = List<Map<String, dynamic>>.from(resourceData);
-        loading = false;
+        _detail = detail;
+        _loading = false;
       });
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
-
       setState(() {
-        error = e.toString();
-        loading = false;
+        _error = error.toString();
+        _loading = false;
       });
     }
   }
 
-  Future<void> _openResource(Map<String, dynamic> resource) async {
-    try {
-      final path = resource['file_path']?.toString();
-
-      if (path == null || path.isEmpty) {
-        _message('Resource file is missing.');
-        return;
-      }
-
-      final url = await _db.storage
-          .from('learning-resources')
-          .createSignedUrl(path, 3600);
-
-      final opened = await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      );
-
-      if (!opened) {
-        _message('Could not open this resource.');
-      }
-    } catch (e) {
-      _message('Could not open resource: $e');
-    }
-  }
-
-  void _message(String text) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.subjectName.toUpperCase()),
-        actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: AppBackground(
-        child: loading
-            ? const Center(child: CircularProgressIndicator())
-            : error != null
-                ? _ErrorView(
-                    message: 'Could not load chapter.\n$error',
-                    onRetry: _load,
-                  )
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-                      children: [
-                        Text(
-                          widget.chapterTitle,
-                          style: AppFonts.heading(
-                            size: 27,
-                            weight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          '${topics.length} topics • '
-                          '${resources.length} resources',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        SectionLabel('TOPICS (${topics.length})'),
-                        if (topics.isEmpty)
-                          const _EmptyCard(
-                            icon: Icons.topic_outlined,
-                            title: 'No topics published',
-                            subtitle:
-                                'Published lessons will appear here.',
-                          )
-                        else
-                          ...topics.map(_topicCard),
-                        const SizedBox(height: 18),
-                        SectionLabel(
-                          'NOTES & RESOURCES (${resources.length})',
-                        ),
-                        if (resources.isEmpty)
-                          const _EmptyCard(
-                            icon: Icons.folder_open_outlined,
-                            title: 'No resources published',
-                            subtitle:
-                                'PDFs, worksheets and notes will appear here.',
-                          )
-                        else
-                          ...resources.map(_resourceCard),
-                      ],
-                    ),
-                  ),
-      ),
-    );
-  }
-
-  Widget _topicCard(Map<String, dynamic> topic) {
-    final title = topic['title']?.toString() ?? 'Untitled topic';
-    final content = topic['content']?.toString().trim() ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GlassCard(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => _TopicReadingScreen(
-                title: title,
-                content: content,
-                chapterTitle: widget.chapterTitle,
-              ),
-            ),
-          );
-        },
-        child: Row(
-          children: [
-            Container(
-              height: 44,
-              width: 44,
-              decoration: BoxDecoration(
-                color: AppColors.cyan.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(
-                Icons.topic_outlined,
-                color: AppColors.cyan,
-                size: 21,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppFonts.heading(size: 15)),
-                  const SizedBox(height: 4),
-                  Text(
-                    content.isEmpty
-                        ? 'Open lesson'
-                        : content.replaceAll('\n', ' '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: AppColors.textMuted,
-              size: 15,
-            ),
-          ],
+  void _openTopics() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TopicsScreen(
+          title: widget.chapter.title,
+          subject: widget.subject.name,
+          topics: _detail.topics,
         ),
       ),
     );
   }
 
-  Widget _resourceCard(Map<String, dynamic> resource) {
-    final title = resource['title']?.toString() ?? 'Untitled resource';
-    final description =
-        resource['description']?.toString().trim() ?? '';
-    final type =
-        resource['resource_type']?.toString().toUpperCase() ?? 'PDF';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: GlassCard(
-        onTap: () => _openResource(resource),
-        child: Row(
-          children: [
-            Container(
-              height: 44,
-              width: 44,
-              decoration: BoxDecoration(
-                color: AppColors.danger.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(
-                Icons.picture_as_pdf_outlined,
-                color: AppColors.danger,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppFonts.heading(size: 15)),
-                  const SizedBox(height: 4),
-                  Text(
-                    description.isEmpty ? type : '$type • $description',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(
-              Icons.open_in_new_rounded,
-              color: AppColors.violet,
-              size: 19,
-            ),
-          ],
+  void _openPdfs() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ResourceScreen(
+          title: widget.chapter.title,
+          resources: _detail.resources,
         ),
       ),
     );
   }
-}
 
-// =========================================================
-// TOPIC READING SCREEN
-// =========================================================
-
-class _TopicReadingScreen extends StatelessWidget {
-  final String title;
-  final String content;
-  final String chapterTitle;
-
-  const _TopicReadingScreen({
-    required this.title,
-    required this.content,
-    required this.chapterTitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('LESSON'),
-      ),
-      body: AppBackground(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-          children: [
-            Text(
-              chapterTitle,
-              style: const TextStyle(
-                color: AppColors.violet,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: AppFonts.heading(
-                size: 28,
-                weight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 20),
-            GlassCard(
-              padding: const EdgeInsets.all(22),
-              child: SelectableText(
-                content.isEmpty
-                    ? 'No lesson content has been added yet.'
-                    : content,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 15.5,
-                  height: 1.7,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+  void _openTests() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const StudentTestsHome()),
     );
   }
-}
 
-// =========================================================
-// REUSABLE WIDGETS
-// =========================================================
+  void _openHomework() {
+    final homework = _detail.resources
+        .where((item) => item.type.toLowerCase().contains('homework'))
+        .toList();
 
-class _GradientIcon extends StatelessWidget {
-  final IconData icon;
-
-  const _GradientIcon({required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 48,
-      width: 48,
-      decoration: BoxDecoration(
-        gradient: AppGradients.primary,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Icon(
-        icon,
-        color: Colors.white,
-        size: 23,
-      ),
-    );
-  }
-}
-
-class _EmptyCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const _EmptyCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Container(
-            height: 54,
-            width: 54,
-            decoration: BoxDecoration(
-              color: AppColors.violet.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(17),
-            ),
-            child: Icon(
-              icon,
-              color: AppColors.violet,
-              size: 26,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppFonts.heading(size: 16),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  final String message;
-  final Future<void> Function() onRetry;
-
-  const _ErrorView({
-    required this.message,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: GlassCard(
-          padding: const EdgeInsets.all(24),
+    if (homework.isEmpty) {
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => Padding(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.danger,
-                size: 34,
-              ),
-              const SizedBox(height: 12),
+              Text('My Homework', style: AppFonts.display(size: 23)),
+              const SizedBox(height: 8),
               Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
-                  height: 1.4,
-                ),
+                'No homework yet. When your teacher sets work for this chapter '
+                'it will appear here with a due date.',
+                style: AppFonts.body(size: 13, color: AppColors.textSecondary),
               ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Retry'),
+              const SizedBox(height: 18),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(sheetContext),
+                child: const Text('Got it'),
               ),
             ],
           ),
         ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ResourceScreen(
+          title: '${widget.chapter.title} · homework',
+          resources: homework,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+    final progress = (widget.total == 0)
+        ? 0.0
+        : (int.tryParse(widget.chapter.number) ?? 1) / widget.total;
+
+    return StudentPage(
+      title: null,
+      child: _loading
+          ? const LoadingState(label: 'Opening chapter')
+          : _error != null
+              ? ErrorState(message: 'Could not open this chapter.\n$_error', onRetry: _load)
+              : ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: [
+                    Text(
+                      '${widget.className.toUpperCase()} · '
+                      '${widget.subject.name.toUpperCase()}',
+                      style: AppFonts.label(
+                        size: 10,
+                        color: palette.body,
+                        spacing: 1.6,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Chapter ${widget.chapter.number} of ${widget.total}',
+                      style: AppFonts.display(size: 26, color: palette.ink),
+                    ),
+                    const SizedBox(height: 12),
+                    TrackBar(
+                      value: progress.clamp(0.0, 1.0).toDouble(),
+                      height: 3,
+                      color: palette.green,
+                    ),
+                    const SizedBox(height: 22),
+                    _PracticeCard(
+                      topicCount: _detail.topics.length,
+                      onTap: _openTopics,
+                    ),
+                    const SizedBox(height: 10),
+                    _MenuRow(
+                      icon: Icons.fact_check_outlined,
+                      color: palette.green,
+                      title: 'Your Test Corner',
+                      subtitle: 'MCQ and written papers for '
+                          '${widget.subject.name}',
+                      onTap: _openTests,
+                    ),
+                    _MenuRow(
+                      icon: Icons.edit_note_rounded,
+                      color: palette.amber,
+                      title: 'My Homework',
+                      subtitle: 'No homework yet',
+                      onTap: _openHomework,
+                    ),
+                    _MenuRow(
+                      icon: Icons.picture_as_pdf_outlined,
+                      color: palette.danger,
+                      title: 'PDFs',
+                      subtitle: '${_detail.pdfs.length} PDFs · assignments, '
+                          'notes and tests for the whole subject',
+                      onTap: _openPdfs,
+                    ),
+                    _MenuRow(
+                      icon: Icons.play_circle_outline_rounded,
+                      color: palette.blue,
+                      title: 'Complete Subject',
+                      subtitle: '${_detail.topics.length} lessons · the whole '
+                          'subject, not one chapter',
+                      onTap: _openTopics,
+                    ),
+                    const SizedBox(height: 18),
+                    if (_detail.topics.isNotEmpty) ...[
+                      const SectionLabel('LESSONS IN THIS CHAPTER'),
+                      for (final topic in _detail.topics)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: GlassCard(
+                            padding: const EdgeInsets.all(14),
+                            onTap: () {
+                              StudyProgress.instance.recordTopicRead(
+                                topic.id,
+                                subject: widget.subject.name,
+                              );
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => TopicReaderScreen(
+                                    topic: topic,
+                                    chapterTitle: widget.chapter.title,
+                                    subject: widget.subject.name,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Row(
+                              children: [
+                                IconTile(
+                                  icon: Icons.article_outlined,
+                                  color: palette.blue,
+                                  size: 36,
+                                  iconSize: 18,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    topic.title,
+                                    style: AppFonts.heading(
+                                      size: 14,
+                                      color: palette.ink,
+                                      weight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 19,
+                                  color: palette.muted,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+    );
+  }
+}
+
+class _PracticeCard extends StatelessWidget {
+  const _PracticeCard({required this.topicCount, required this.onTap});
+
+  final int topicCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: palette.amberSoft,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: palette.amber.withValues(alpha: 0.35)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.auto_awesome_rounded, size: 20, color: palette.amber),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Practice corner',
+                      style: AppFonts.heading(
+                        size: 15,
+                        color: palette.ink,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$topicCount lessons · flashcards, matching games and '
+                      'your mistakes',
+                      style: AppFonts.body(size: 11.5, color: palette.body),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 20, color: palette.amber),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+
+    return Column(
+      children: [
+        ActionRow(
+          icon: icon,
+          iconColor: color,
+          title: title,
+          subtitle: subtitle,
+          onTap: onTap,
+        ),
+        Divider(height: 1, color: palette.hairline),
+      ],
+    );
+  }
+}
+
+/// All lessons of a chapter as a reading list.
+class TopicsScreen extends StatelessWidget {
+  const TopicsScreen({
+    super.key,
+    required this.title,
+    required this.subject,
+    required this.topics,
+  });
+
+  final String title;
+  final String subject;
+  final List<TopicItem> topics;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+
+    return StudentPage(
+      title: 'Lessons',
+      child: ListView(
+        children: [
+          Text(title, style: AppFonts.display(size: 26, color: palette.ink)),
+          const SizedBox(height: 6),
+          Text(
+            '$subject · ${topics.length} lessons',
+            style: AppFonts.body(size: 13, color: palette.body),
+          ),
+          const SizedBox(height: 20),
+          if (topics.isEmpty)
+            const EmptyState(
+              icon: Icons.article_outlined,
+              title: 'No lessons published',
+              subtitle: 'Your teacher has not added lessons to this chapter yet.',
+            )
+          else
+            for (var i = 0; i < topics.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: GlassCard(
+                  onTap: () {
+                    StudyProgress.instance.recordTopicRead(
+                      topics[i].id,
+                      subject: subject,
+                    );
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => TopicReaderScreen(
+                          topic: topics[i],
+                          chapterTitle: title,
+                          subject: subject,
+                        ),
+                      ),
+                    );
+                  },
+                  padding: const EdgeInsets.all(15),
+                  child: Row(
+                    children: [
+                      Text(
+                        (i + 1).toString().padLeft(2, '0'),
+                        style: AppFonts.label(
+                          size: 11,
+                          color: palette.muted,
+                          spacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Text(
+                          topics[i].title,
+                          style: AppFonts.heading(
+                            size: 14.5,
+                            color: palette.ink,
+                            weight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 19,
+                        color: palette.muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class TopicReaderScreen extends StatelessWidget {
+  const TopicReaderScreen({
+    super.key,
+    required this.topic,
+    required this.chapterTitle,
+    required this.subject,
+  });
+
+  final TopicItem topic;
+  final String chapterTitle;
+  final String subject;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+
+    return StudentPage(
+      title: subject,
+      child: ListView(
+        children: [
+          Text(
+            chapterTitle.toUpperCase(),
+            style: AppFonts.label(
+              size: 9.5,
+              color: palette.accent,
+              spacing: 1.5,
+              weight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(topic.title, style: AppFonts.display(size: 27, color: palette.ink)),
+          const SizedBox(height: 18),
+          GlassCard(
+            padding: const EdgeInsets.all(20),
+            child: SelectableText(
+              topic.content.isEmpty
+                  ? 'Your teacher has not written the lesson text yet.'
+                  : topic.content,
+              style: AppFonts.body(
+                size: 14.5,
+                color: palette.ink,
+                height: 1.75,
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          GlassCard(
+            onTap: () => Navigator.of(context).maybePop(),
+            padding: const EdgeInsets.all(16),
+            color: palette.accentSoft,
+            shadow: false,
+            child: Row(
+              children: [
+                Icon(Icons.check_circle_rounded, color: palette.accent, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Marked as read · +10 XP added to your club',
+                    style: AppFonts.body(size: 12.5, color: palette.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ResourceScreen extends StatelessWidget {
+  const ResourceScreen({
+    super.key,
+    required this.title,
+    required this.resources,
+  });
+
+  final String title;
+  final List<ResourceItem> resources;
+
+  Future<void> _open(BuildContext context, ResourceItem resource) async {
+    if (resource.filePath.isEmpty) {
+      _toast(context, 'This file is missing.');
+      return;
+    }
+
+    try {
+      final url = await StudentRepository.signedUrl(resource.filePath);
+      final opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && context.mounted) {
+        _toast(context, 'Could not open this file.');
+      }
+    } catch (error) {
+      if (context.mounted) {
+        _toast(context, 'Could not open this file: $error');
+      }
+    }
+  }
+
+  void _toast(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = StudyTheme.of(context);
+
+    return StudentPage(
+      title: 'PDFs & notes',
+      child: ListView(
+        children: [
+          Text(title, style: AppFonts.display(size: 25, color: palette.ink)),
+          const SizedBox(height: 6),
+          Text(
+            '${resources.length} files from your teacher',
+            style: AppFonts.body(size: 13, color: palette.body),
+          ),
+          const SizedBox(height: 18),
+          if (resources.isEmpty)
+            const EmptyState(
+              icon: Icons.picture_as_pdf_outlined,
+              title: 'No PDFs yet',
+              subtitle: 'Notes, worksheets and papers will appear here.',
+            )
+          else
+            for (final resource in resources)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: GlassCard(
+                  onTap: () => _open(context, resource),
+                  padding: const EdgeInsets.all(15),
+                  child: Row(
+                    children: [
+                      IconTile(
+                        icon: Icons.picture_as_pdf_outlined,
+                        color: palette.danger,
+                        size: 38,
+                        iconSize: 19,
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              resource.title,
+                              style: AppFonts.heading(
+                                size: 14,
+                                color: palette.ink,
+                                weight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              resource.description.isEmpty
+                                  ? resource.type
+                                  : '${resource.type} · ${resource.description}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.body(size: 11.5, color: palette.body),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.open_in_new_rounded,
+                        size: 17,
+                        color: palette.accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
       ),
     );
   }

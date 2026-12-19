@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SHIKHAR · design preview</title>
+<style>
+  :root {
+    --paper: #fbfaf6;
+    --paper-deep: #f3efe6;
+    --blossom: #fbe3dc;
+    --mist: #e4f0e6;
+    --accent: #3e9c63;
+    --accent-soft: #e7f3e9;
+    --surface: #ffffff;
+    --hairline: #ede9e0;
+    --ink: #1d1c22;
+    --ink-panel: #27262e;
+    --on-ink: #f7f5f1;
+    --on-ink-muted: #aba8b4;
+    --body: #6f6c79;
+    --muted: #a6a2ae;
+    --green: #3e9c63;
+    --green-soft: #e7f3e9;
+    --amber: #efa23a;
+    --amber-soft: #fcf0de;
+    --blue: #3f7fe0;
+    --blue-soft: #e8effb;
+    --danger: #d5625c;
+    --radius: 20px;
+    --shadow: 0 8px 22px rgba(29, 28, 34, 0.05);
+  }
+
+  body[data-skin="sunrise"] {
+    --paper: #fdf8f1; --paper-deep: #f7ecdd; --blossom: #fad9c2; --mist: #f7e7c8;
+    --accent: #c97a33; --accent-soft: #f8e9d6; --green: #3e9c63;
+  }
+  body[data-skin="sage"] {
+    --paper: #f7faf5; --paper-deep: #e9f0e4; --blossom: #d8ebc9; --mist: #cfe3d6;
+    --accent: #4c8a57; --accent-soft: #e2f0df;
+  }
+  body[data-skin="enchanted"] {
+    --paper: #f8f5fc; --paper-deep: #ede5f6; --blossom: #e3d3f2; --mist: #d6d8f7;
+    --accent: #6c55a8; --accent-soft: #ede6f8;
+  }
+  body[data-skin="jungle"] {
+    --paper: #f6faf7; --paper-deep: #e4efe5; --blossom: #cfe9d3; --mist: #dcefd8;
+    --accent: #2f7a50; --accent-soft: #e1f0e6;
+  }
+  body[data-skin="space"] {
+    --paper: #f5f7fc; --paper-deep: #e7ebf6; --blossom: #d6e1f7; --mist: #e0dcf6;
+    --accent: #3f6fb8; --accent-soft: #e5edfb;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: #efece4;
+    color: var(--ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 34px 26px 60px;
+  }
+
+  .serif { font-family: "Playfair Display", Georgia, "Times New Roman", serif; letter-spacing: -0.4px; }
+
+  header.page { max-width: 1500px; margin: 0 auto 26px; display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; justify-content: space-between; }
+  header.page h1 { font-size: 30px; margin: 0 0 6px; }
+  header.page p { margin: 0; color: #6f6c79; font-size: 13.5px; max-width: 620px; line-height: 1.5; }
+  .brandline { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .mark { width: 24px; height: 24px; border-radius: 7px; background: var(--accent); position: relative; }
+  .mark::after {
+    content: ""; position: absolute; inset: 5px 5px 5px 5px; background: #fff;
+    clip-path: polygon(0 100%, 46% 12%, 74% 62%, 86% 40%, 100% 100%);
+  }
+  .wordmark { font-size: 13px; letter-spacing: 2.6px; font-weight: 800; }
+  .tagline { font-size: 9.5px; color: var(--muted); }
+
+  .skins { display: flex; gap: 8px; flex-wrap: wrap; }
+  .skin-chip {
+    border: 1px solid #ddd8cd; background: #fff; border-radius: 99px; padding: 8px 14px;
+    font-size: 12px; font-weight: 600; color: #4b4854; cursor: pointer; display: flex; align-items: center; gap: 8px;
+  }
+  .skin-chip i { width: 12px; height: 12px; border-radius: 99px; display: block; }
+  .skin-chip.active { border-color: var(--accent); color: var(--accent); background: #fff; box-shadow: 0 0 0 2px var(--accent-soft); }
+
+  .stage { display: flex; gap: 26px; align-items: flex-start; overflow-x: auto; padding: 10px 4px 26px; max-width: 1500px; margin: 0 auto; }
+  .phone-wrap { flex: 0 0 auto; width: 372px; }
+  .phone-label { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #8c8894; margin: 0 0 10px 4px; font-weight: 700; }
+  .phone {
+    width: 372px; height: 780px; border-radius: 34px; overflow: hidden; position: relative;
+    background: linear-gradient(180deg, var(--paper), var(--paper-deep));
+    border: 9px solid #16151a; box-shadow: 0 26px 50px rgba(20, 19, 25, 0.22);
+  }
+  .phone::before, .phone::after {
+    content: ""; position: absolute; border-radius: 50%; pointer-events: none; filter: blur(6px);
+  }
+  .phone::before { width: 280px; height: 280px; right: -110px; top: -110px; background: radial-gradient(circle, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 100%); }
+  .blob-a, .blob-b { position: absolute; border-radius: 50%; pointer-events: none; }
+  .blob-a { width: 300px; height: 300px; right: -120px; top: -120px; background: radial-gradient(circle, var(--blossom) 0%, rgba(255,255,255,0) 70%); }
+  .blob-b { width: 320px; height: 320px; left: -150px; top: 250px; background: radial-gradient(circle, var(--mist) 0%, rgba(255,255,255,0) 70%); }
+  .glyph { position: absolute; color: rgba(29,28,34,0.05); font-family: Georgia, serif; font-weight: 700; pointer-events: none; }
+
+  .screen { position: relative; height: 100%; display: flex; flex-direction: column; }
+  .scroll { overflow: hidden; padding: 16px 18px 0; flex: 1; }
+
+  /* generic bits */
+  .row { display: flex; align-items: center; gap: 8px; }
+  .between { justify-content: space-between; }
+  .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 5px 9px; font-size: 12px; font-weight: 700; }
+  .pill svg { width: 13px; height: 13px; }
+  .label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+  .label.ink { color: var(--ink); }
+  .muted { color: var(--muted); }
+  .body { color: var(--body); }
+  .card { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .avatar { width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(135deg, #f5a63c, #ef8a2b); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+  .track { height: 8px; border-radius: 99px; background: var(--hairline); overflow: hidden; }
+  .track > span { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+  .dark { background: linear-gradient(160deg, #32313b, var(--ink-panel)); color: var(--on-ink); border-radius: 22px; box-shadow: 0 14px 30px rgba(29,28,34,0.18); }
+  .h-word { font-family: "Playfair Display", Georgia, serif; font-weight: 600; letter-spacing: -0.4px; }
+
+  /* home */
+  .hello { font-size: 28px; margin: 20px 0 6px; }
+  .sub { font-size: 13px; color: var(--body); margin: 0 0 18px; }
+  .level-card { padding: 14px; display: flex; gap: 12px; align-items: center; }
+  .shop { background: var(--blue-soft); color: var(--blue); border-radius: 12px; padding: 8px 10px; text-align: center; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
+  .shop svg { width: 16px; height: 16px; display: block; margin: 0 auto 4px; }
+  .club { padding: 16px; margin-top: 12px; }
+  .club-icon { width: 44px; height: 44px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.13); background: rgba(255,255,255,0.07); display: grid; place-items: center; }
+  .rail { position: relative; height: 22px; margin-top: 14px; }
+  .rail .line { position: absolute; left: 10%; right: 10%; top: 10px; height: 2px; background: rgba(255,255,255,0.16); border-radius: 99px; }
+  .rail .fill { position: absolute; left: 10%; top: 10px; height: 2px; width: 0%; background: var(--green); border-radius: 99px; }
+  .rail .dot { position: absolute; top: 7px; width: 8px; height: 8px; border-radius: 99px; border: 1.4px solid rgba(255,255,255,0.35); background: var(--ink-panel); transform: translateX(-50%); }
+  .rail-labels { display: flex; font-size: 9px; color: var(--on-ink-muted); margin-top: 2px; }
+  .rail-labels span { flex: 1; text-align: center; }
+  .rail-labels b { flex: 0 0 auto; font-weight: 600; color: var(--on-ink); padding-left: 6px; }
+
+  .streak-row { display: flex; align-items: center; gap: 7px; margin: 18px 0 10px; font-size: 13.5px; font-weight: 600; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--hairline); border-radius: 99px; padding: 6px 11px; font-size: 9.5px; letter-spacing: 1px; font-weight: 700; color: var(--body); display: flex; align-items: center; gap: 5px; }
+  .chip.done { background: var(--green-soft); border-color: rgba(62,156,99,0.25); color: var(--green); }
+
+  .count { padding: 14px 16px 16px; margin-top: 20px; }
+  .count .units { display: flex; justify-content: flex-end; gap: 18px; margin: 12px 0; }
+  .unit { text-align: right; }
+  .unit small { display: block; font-size: 8.5px; letter-spacing: 1.2px; color: var(--on-ink-muted); font-weight: 600; }
+  .unit strong { font-size: 22px; font-weight: 400; letter-spacing: 0.5px; font-variant-numeric: tabular-nums; }
+  .divider { height: 1px; background: rgba(255,255,255,0.1); margin: 4px 0 12px; }
+  .dotline { display: inline-block; width: 6px; height: 6px; border-radius: 99px; background: var(--green); margin-right: 6px; }
+
+  .exam-chip { border: 1px solid var(--hairline); background: rgba(255,255,255,0.72); border-radius: 12px; padding: 8px 11px; display: flex; gap: 6px; align-items: center; }
+  .exam-chip .st { font-size: 7.5px; letter-spacing: 0.8px; font-weight: 700; color: var(--muted); }
+  .exam-chip .nm { font-size: 11.5px; font-weight: 600; }
+  .exam-chip.waiting { border-color: rgba(239,162,58,0.35); }
+  .exam-chip.waiting .st { color: var(--amber); }
+
+  .subject-row { display: flex; align-items: center; gap: 13px; padding: 12px 0; }
+  .subject-row + .subject-row { border-top: 1px solid var(--hairline); }
+  .sicon { width: 42px; height: 42px; border-radius: 99px; display: grid; place-items: center; }
+  .chev { color: var(--muted); font-size: 18px; line-height: 1; }
+
+  .nav { display: flex; border-top: 1px solid var(--hairline); background: var(--surface); }
+  .nav div { flex: 1; text-align: center; padding: 9px 0 12px; color: var(--muted); font-size: 9.5px; letter-spacing: 1.1px; font-weight: 700; }
+  .nav div svg { display: block; margin: 0 auto 4px; width: 20px; height: 20px; }
+  .nav div.on { color: var(--accent); }
+  .nav div.on::after { content: ""; display: block; width: 16px; height: 3px; border-radius: 99px; background: var(--accent); margin: 5px auto 0; }
+  .nav div:not(.on)::after { content: ""; display: block; width: 0; height: 3px; margin: 5px auto 0; }
+
+  /* chapter */
+  .practice { background: var(--amber-soft); border: 1px solid rgba(239,162,58,0.35); border-radius: 18px; padding: 16px; display: flex; gap: 12px; align-items: center; margin-top: 18px; }
+  .menu-row { display: flex; align-items: center; gap: 13px; padding: 13px 0; border-bottom: 1px solid var(--hairline); }
+  .menu-row .t { font-size: 14.5px; font-weight: 600; }
+  .menu-row .s { font-size: 11.5px; color: var(--body); margin-top: 3px; line-height: 1.35; }
+  .mtile { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; }
+
+  /* profile */
+  .idcard { padding: 18px; }
+  .strip { display: flex; gap: 10px; overflow: hidden; }
+  .thumb { width: 78px; flex: 0 0 auto; }
+  .thumb .art { height: 56px; border-radius: 14px; border: 1px solid var(--hairline); }
+  .thumb.active .art { border: 2px solid var(--accent); }
+  .thumb .nm { font-size: 11px; color: var(--body); margin-top: 6px; }
+  .thumb.active .nm { color: var(--ink); font-weight: 600; }
+  .switch { width: 42px; height: 25px; border-radius: 99px; background: #e3dfd6; position: relative; flex: 0 0 auto; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 21px; height: 21px; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.15); }
+  .switch.on { background: var(--green); }
+  .switch.on::after { left: 19px; }
+  .setting { display: flex; align-items: center; gap: 13px; padding: 9px 0; }
+  .setting + .setting { border-top: 1px solid var(--hairline); }
+  .signout { text-align: center; color: var(--danger); font-size: 11px; letter-spacing: 1.4px; font-weight: 700; margin: 20px 0 12px; }
+
+  /* onboarding */
+  .opt { border: 1px solid var(--hairline); background: var(--surface); border-radius: 16px; padding: 15px 16px; display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .opt.on { border-color: var(--accent); background: var(--accent-soft); }
+  .opt .t { font-size: 14.5px; font-weight: 600; }
+  .opt .s { font-size: 11.5px; color: var(--body); margin-top: 3px; }
+  .btn { background: linear-gradient(135deg, #4caf74, #2c7a4b); color: #fff; border-radius: 16px; padding: 17px; text-align: center; font-weight: 700; font-size: 15.5px; box-shadow: 0 8px 20px rgba(44,122,75,0.26); }
+  .field { background: #fff; border: 1px solid var(--accent); border-radius: 16px; padding: 16px; font-size: 15px; color: var(--ink); display: flex; gap: 10px; align-items: center; }
+  .grid8 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .grid8 div { background: #fff; border: 1px solid var(--hairline); border-radius: 14px; padding: 14px 0; text-align: center; font-size: 12.5px; font-weight: 600; }
+  .grid8 div.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* library */
+  .lib-card { padding: 16px; margin-bottom: 12px; }
+  .lib-card .ic { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; }
+  .lib-card .t { font-size: 16px; font-weight: 700; }
+  .lib-card .s { font-size: 12px; color: var(--body); margin-top: 4px; }
+</style>
+</head>
+<body data-skin="classic">
+
+<header class="page">
+  <div>
+    <div class="brandline">
+      <div class="mark"></div>
+      <div>
+        <div class="wordmark">SHIKHAR</div>
+        <div class="tagline">powered by Ramas Academy</div>
+      </div>
+    </div>
+    <h1 class="serif">Design preview</h1>
+    <p>A browser mirror of the Flutter screens in this branch — one paper, one type voice, one set of
+    components across the student app. Tap a look to see the appearance skins repaint every screen.</p>
+  </div>
+  <div class="skins" id="skins"></div>
+</header>
+
+<div class="stage">
+
+  <!-- HOME -->
+  <div class="phone-wrap">
+    <p class="phone-label">Path · home</p>
+    <div class="phone">
+      <div class="blob-a"></div><div class="blob-b"></div>
+      <div class="glyph" style="right:24px; top:70px; font-size:96px;">∑</div>
+      <div class="glyph" style="right:120px; top:210px; font-size:52px;">π</div>
+      <div class="glyph" style="left:18px; bottom:250px; font-size:44px;">√</div>
+      <div class="screen">
+        <div class="scroll">
+          <div class="row between" style="margin-top:6px;">
+            <div class="row" style="gap:8px;">
+              <div class="mark" style="width:20px;height:20px;border-radius:6px;"></div>
+              <div>
+                <div class="wordmark" style="font-size:12.5px;letter-spacing:2.2px;">SHIKHAR</div>
+                <div class="tagline">powered by Ramas Academy</div>
+              </div>
+            </div>
+            <div class="row" style="gap:6px;">
+              <span class="pill" style="background:rgba(239,162,58,0.12); color:var(--amber);">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3 4 4 4 8a4 4 0 0 1-8 0c0-1 .3-1.8.8-2.5C8 9 6 11 6 14a6 6 0 0 0 12 0c0-5-3-8-6-12z"/></svg>1
+              </span>
+              <span class="pill" style="background:rgba(63,127,224,0.12); color:var(--blue);">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12l3 5-9 13L3 8z"/></svg>561
+              </span>
+              <div class="avatar">A</div>
+            </div>
+          </div>
+
+          <h2 class="h-word hello">Welcome back, Aditya</h2>
+          <p class="sub">Pick up where you would like to study today.</p>
+
+          <div class="card level-card">
+            <div class="grow">
+              <div class="row between">
+                <span class="label ink">LEVEL 38</span>
+                <span class="label" style="letter-spacing:1.1px;">207 / 390 XP</span>
+              </div>
+              <div class="track" style="margin-top:10px;"><span style="width:53%;"></span></div>
+              <div style="font-size:11px;color:var(--muted);margin-top:8px;">183 XP to level 39</div>
+            </div>
+            <div class="shop">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16l1 5H3zM5 10h14v9H5z"/></svg>
+              SHOP
+            </div>
+          </div>
+
+          <div class="dark club">
+            <div class="row">
+              <div class="club-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/></svg>
+              </div>
+              <div class="grow" style="margin-left:12px;">
+                <div style="font-size:15px;font-weight:700;">Daily XP Clubs</div>
+                <div style="font-size:11.5px;color:var(--on-ink-muted);margin-top:3px;">Earn 100 XP today to join the Spark Club</div>
+              </div>
+              <span style="color:var(--on-ink-muted);font-size:18px;">›</span>
+            </div>
+            <div class="rail">
+              <div class="line"></div>
+              <div class="fill" id="clubFill" style="width:0%"></div>
+              <div class="dot" style="left:10%"></div>
+              <div class="dot" style="left:30%"></div>
+              <div class="dot" style="left:50%"></div>
+              <div class="dot" style="left:70%"></div>
+              <div class="dot" style="left:90%"></div>
+            </div>
+            <div class="rail-labels">
+              <span>100</span><span>200</span><span>300</span><span>400</span><span>500</span><b>0 XP today</b>
+            </div>
+          </div>
+
+          <div class="streak-row">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="#efa23a"><path d="M12 2c1 3 4 4 4 8a4 4 0 0 1-8 0c0-1 .3-1.8.8-2.5C8 9 6 11 6 14a6 6 0 0 0 12 0c0-5-3-8-6-12z"/></svg>
+            Today’s streak is safe
+            <span class="grow"></span>
+            <span class="pill" style="background:var(--amber-soft);color:var(--amber);font-size:9px;letter-spacing:1px;">1 DAY STREAK</span>
+          </div>
+          <div class="chips">
+            <span class="chip done"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10z"/></svg>MATHS</span>
+            <span class="chip">SCIENCE</span>
+            <span class="chip">SOCIAL SCIENCE</span>
+          </div>
+
+          <div class="dark count">
+            <div class="row between">
+              <div class="row" style="gap:7px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#efa23a"><path d="M7 2h10v4l-3 4 3 4v8H7v-8l3-4-3-4z"/></svg>
+                <span class="label" style="color:var(--amber);letter-spacing:1.8px;">COUNTDOWNS</span>
+              </div>
+              <span class="label" style="color:var(--on-ink-muted);letter-spacing:.8px;font-size:9px;" id="istClock">IST 21:58:28</span>
+            </div>
+            <div class="units">
+              <div class="unit"><small>DAYS</small><strong id="cdDays">67</strong></div>
+              <div class="unit"><small>HRS</small><strong id="cdHours">11</strong></div>
+              <div class="unit"><small>MIN</small><strong id="cdMins">01</strong></div>
+              <div class="unit"><small>SEC</small><strong id="cdSecs">31</strong></div>
+            </div>
+            <div class="divider"></div>
+            <div class="label" style="color:var(--on-ink-muted);font-size:9px;letter-spacing:1.6px;">EVENT</div>
+            <div style="font-size:16.5px;font-weight:700;margin-top:7px;">CBSE Class 10 &amp; 12 Board exams</div>
+            <div style="font-size:9.5px;letter-spacing:1.2px;color:var(--green);font-weight:800;margin-top:9px;"><span class="dotline"></span>ON TIME</div>
+            <div style="font-size:11.5px;color:var(--on-ink-muted);margin-top:6px;">Mon 15 Feb 2027, 9:00 am</div>
+          </div>
+
+          <div class="row between" style="margin-top:22px;">
+            <span class="label">YOUR CLASS</span>
+            <span class="pill" style="background:var(--amber-soft);color:var(--amber);font-size:10px;letter-spacing:1.1px;">CLASS 10</span>
+          </div>
+
+          <div class="label" style="margin:18px 0 10px;">ENTRANCE EXAMS</div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;">
+            <span class="exam-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a6a2ae" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><span class="nm">JEE</span><br><span class="st">LOCKED</span></span></span>
+            <span class="exam-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a6a2ae" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><span class="nm">NEET</span><br><span class="st">LOCKED</span></span></span>
+            <span class="exam-chip waiting"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#efa23a" stroke-width="2"><path d="M6 2h12M6 22h12M8 2v4l4 4 4-4V2M8 22v-4l4-4 4 4v4"/></svg><span><span class="nm">SAT</span><br><span class="st">WAITING</span></span></span>
+            <span class="exam-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a6a2ae" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><span class="nm">CUET</span><br><span class="st">LOCKED</span></span></span>
+            <span class="exam-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a6a2ae" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><span class="nm">NDA</span><br><span class="st">LOCKED</span></span></span>
+          </div>
+
+          <div class="row between" style="margin:22px 0 10px;">
+            <span class="label">SUBJECT</span>
+            <span style="font-size:11.5px;color:var(--accent);">See all</span>
+          </div>
+
+          <div class="card" style="padding:4px 16px 6px;">
+            <div class="subject-row">
+              <div class="sicon" style="background:rgba(62,156,99,0.12);color:var(--green);">∑</div>
+              <div class="grow">
+                <div style="font-size:15.5px;font-weight:600;">Mathematics</div>
+                <div style="font-size:12.5px;color:var(--body);margin-top:3px;">Chapter 14 of 14 in progress</div>
+                <div class="track" style="height:3px;margin-top:9px;"><span style="width:96%;"></span></div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="subject-row">
+              <div class="sicon" style="background:rgba(63,143,138,0.12);color:#3f8f8a;">⚗</div>
+              <div class="grow">
+                <div style="font-size:15.5px;font-weight:600;">Science</div>
+                <div style="font-size:12.5px;color:var(--body);margin-top:3px;">Chapter 1 of 13 in progress</div>
+                <div class="track" style="height:3px;margin-top:9px;"><span style="width:8%;background:#3f8f8a;"></span></div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="subject-row">
+              <div class="sicon" style="background:rgba(239,162,58,0.14);color:var(--amber);">◎</div>
+              <div class="grow">
+                <div style="font-size:15.5px;font-weight:600;">Social Science</div>
+                <div style="font-size:12.5px;color:var(--body);margin-top:3px;">4 of 4 sections open</div>
+                <div class="track" style="height:3px;margin-top:9px;"><span style="width:100%;background:var(--amber);"></span></div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav">
+          <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h1"/></svg>PATH</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>LEARN</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>TESTS</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ME</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAPTER -->
+  <div class="phone-wrap">
+    <p class="phone-label">Chapter hub</p>
+    <div class="phone">
+      <div class="blob-a"></div><div class="blob-b"></div>
+      <div class="glyph" style="right:-6px; top:300px; font-size:110px;">τ</div>
+      <div class="screen">
+        <div class="scroll">
+          <div class="row" style="margin-top:6px;">
+            <div style="width:34px;height:34px;border-radius:99px;border:1px solid var(--hairline);background:#fff;display:grid;place-items:center;color:var(--ink);">‹</div>
+            <div class="row" style="gap:8px;margin-left:12px;">
+              <div class="mark" style="width:18px;height:18px;border-radius:5px;"></div>
+              <div class="wordmark" style="font-size:12px;letter-spacing:2.2px;">SHIKHAR</div>
+            </div>
+          </div>
+
+          <div class="label" style="margin:26px 0 10px;letter-spacing:1.6px;">CLASS 10 · MATHEMATICS</div>
+          <div class="h-word" style="font-size:26px;">Chapter 14 of 14</div>
+          <div class="track" style="height:3px;margin-top:12px;"><span style="width:100%;"></span></div>
+
+          <div class="practice">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#efa23a"><path d="M12 2l2.2 6.2L20 10l-5.8 1.8L12 18l-2.2-6.2L4 10l5.8-1.8z"/></svg>
+            <div class="grow">
+              <div style="font-size:15px;font-weight:700;">Practice corner</div>
+              <div style="font-size:11.5px;color:var(--body);margin-top:3px;">3 lessons · flashcards, matching games and your mistakes</div>
+            </div>
+            <span style="color:var(--amber);font-size:18px;">›</span>
+          </div>
+
+          <div class="menu-row" style="margin-top:14px;">
+            <div class="mtile" style="background:rgba(62,156,99,0.12);color:var(--green);">✓</div>
+            <div class="grow"><div class="t">Your Test Corner</div><div class="s">MCQ and written papers for Mathematics</div></div>
+            <span class="chev">›</span>
+          </div>
+          <div class="menu-row">
+            <div class="mtile" style="background:rgba(239,162,58,0.14);color:var(--amber);">✎</div>
+            <div class="grow"><div class="t">My Homework</div><div class="s">No homework yet</div></div>
+            <span class="chev">›</span>
+          </div>
+          <div class="menu-row">
+            <div class="mtile" style="background:rgba(213,98,92,0.12);color:var(--danger);">PDF</div>
+            <div class="grow"><div class="t">PDFs</div><div class="s">6 PDFs · assignments, notes and tests for the whole subject</div></div>
+            <span class="chev">›</span>
+          </div>
+          <div class="menu-row">
+            <div class="mtile" style="background:rgba(63,127,224,0.12);color:var(--blue);">▶</div>
+            <div class="grow"><div class="t">Complete Subject</div><div class="s">9 lessons · the whole subject, not one chapter</div></div>
+            <span class="chev">›</span>
+          </div>
+
+          <div class="label" style="margin:22px 0 10px;">LESSONS IN THIS CHAPTER</div>
+          <div class="card" style="padding:14px;margin-bottom:10px;">
+            <div class="row">
+              <div class="mtile" style="background:rgba(63,127,224,0.12);color:var(--blue);">≡</div>
+              <div class="grow" style="margin-left:12px;font-size:14px;font-weight:600;">Probability — an introduction</div>
+              <span class="chev">›</span>
+            </div>
+          </div>
+          <div class="card" style="padding:14px;">
+            <div class="row">
+              <div class="mtile" style="background:rgba(63,127,224,0.12);color:var(--blue);">≡</div>
+              <div class="grow" style="margin-left:12px;font-size:14px;font-weight:600;">Sample space and events</div>
+              <span class="chev">›</span>
+            </div>
+          </div>
+        </div>
+        <div class="nav">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h1"/></svg>PATH</div>
+          <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>LEARN</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>TESTS</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ME</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="phone-wrap">
+    <p class="phone-label">Profile</p>
+    <div class="phone">
+      <div class="blob-a"></div><div class="blob-b"></div>
+      <div class="screen">
+        <div class="scroll">
+          <div class="row" style="margin-top:6px;">
+            <div style="width:34px;height:34px;border-radius:99px;border:1px solid var(--hairline);background:#fff;display:grid;place-items:center;color:var(--ink);">‹</div>
+            <div style="margin-left:12px;font-size:16px;font-weight:700;">Profile</div>
+          </div>
+
+          <div class="card idcard" style="margin-top:20px;">
+            <div class="row">
+              <div class="avatar" style="width:56px;height:56px;border-radius:18px;font-size:20px;">A</div>
+              <div class="grow" style="margin-left:14px;">
+                <div style="font-size:17px;font-weight:700;">Aditya</div>
+                <div style="font-size:11.5px;color:var(--body);margin-top:3px;">adityal.rtu@gmail.com</div>
+              </div>
+            </div>
+            <div class="row" style="gap:6px;margin-top:16px;flex-wrap:wrap;">
+              <span class="pill" style="background:var(--accent-soft);color:var(--accent);font-size:10px;letter-spacing:1px;">LEVEL 38</span>
+              <span class="pill" style="background:var(--blue-soft);color:var(--blue);font-size:10px;letter-spacing:1px;">561 XP</span>
+              <span class="pill" style="background:var(--amber-soft);color:var(--amber);font-size:10px;letter-spacing:1px;">1 DAY STREAK</span>
+            </div>
+            <div class="row" style="margin-top:14px;font-size:12px;color:var(--body);">
+              <span style="margin-right:6px;">▲</span> Summit: Mount Everest
+              <span class="grow"></span>
+              <span style="color:var(--accent);font-size:12px;">Edit</span>
+            </div>
+          </div>
+
+          <div class="label" style="margin:24px 0 8px;">APPEARANCE</div>
+          <div style="font-size:12px;color:var(--body);">Pick a look, or dark for the eyes at night.</div>
+          <div class="strip" style="margin-top:12px;">
+            <div class="thumb active"><div class="art" style="background:linear-gradient(135deg,#f1eee6,#dce8de);"></div><div class="nm">Classic</div></div>
+            <div class="thumb"><div class="art" style="background:linear-gradient(135deg,#f7c9a3,#6e8f6b);"></div><div class="nm">Sunrise</div></div>
+            <div class="thumb"><div class="art" style="background:linear-gradient(135deg,#bfe0b0,#5f9166);"></div><div class="nm">Sage</div></div>
+            <div class="thumb"><div class="art" style="background:linear-gradient(135deg,#4a3c6b,#b9a7e6);"></div><div class="nm">Enchanted</div></div>
+          </div>
+
+          <div class="label" style="margin:22px 0 6px;">PRIVACY</div>
+          <div class="card" style="padding:2px 16px;">
+            <div class="setting">
+              <div class="mtile" style="background:var(--amber-soft);color:var(--amber);">▮</div>
+              <div class="grow"><div style="font-size:14.5px;font-weight:600;">Show me on the leaderboard</div><div style="font-size:11.5px;color:var(--body);">Others see your first name and last initial</div></div>
+              <div class="switch on"></div>
+            </div>
+            <div class="setting">
+              <div class="mtile" style="background:rgba(213,98,92,0.12);color:var(--danger);">♪</div>
+              <div class="grow"><div style="font-size:14.5px;font-weight:600;">Club sounds</div><div style="font-size:11.5px;color:var(--body);">Silent. The voice button still works</div></div>
+              <div class="switch"></div>
+            </div>
+          </div>
+
+          <div class="label" style="margin:22px 0 6px;">REMINDERS</div>
+          <div class="card" style="padding:2px 16px;">
+            <div class="setting">
+              <div class="mtile" style="background:var(--amber-soft);color:var(--amber);">▤</div>
+              <div class="grow"><div style="font-size:14.5px;font-weight:600;">School exam reminders</div><div style="font-size:11.5px;color:var(--body);">The evening before and the morning of each exam</div></div>
+              <div class="switch on"></div>
+            </div>
+            <div class="setting">
+              <div class="mtile" style="background:var(--amber-soft);color:var(--amber);">◷</div>
+              <div class="grow"><div style="font-size:14.5px;font-weight:600;">Daily study reminder</div><div style="font-size:11.5px;color:var(--body);">At 6 pm, unless you already studied that day</div></div>
+              <div class="switch on"></div>
+            </div>
+          </div>
+
+          <div class="signout">SIGN OUT</div>
+        </div>
+        <div class="nav">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h1"/></svg>PATH</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>LEARN</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>TESTS</div>
+          <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ME</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div class="phone-wrap">
+    <p class="phone-label">Onboarding</p>
+    <div class="phone">
+      <div class="blob-a"></div><div class="blob-b"></div>
+      <div class="screen">
+        <div class="scroll">
+          <div class="row" style="margin-top:6px;gap:14px;">
+            <div style="width:34px;height:34px;border-radius:99px;border:1px solid var(--hairline);background:#fff;display:grid;place-items:center;">‹</div>
+            <div class="track grow" style="height:4px;"><span style="width:16%;"></span></div>
+            <span style="font-size:12.5px;color:var(--body);">Skip</span>
+          </div>
+
+          <div class="h-word" style="font-size:30px;margin-top:34px;">First, tell us your name?</div>
+          <div style="font-size:13.5px;color:var(--body);margin-top:8px;">Your teacher sees this on the leaderboard and in reports.</div>
+
+          <div class="field" style="margin-top:24px;">
+            <span style="color:var(--muted);">◔</span> adityapandit
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:14px;">adityal.rtu@gmail.com</div>
+
+          <div class="h-word" style="font-size:26px;margin-top:40px;">What's your class?</div>
+          <div class="grid8" style="margin-top:18px;">
+            <div>1st–5th</div><div>6th</div><div>7th</div><div>8th</div>
+            <div>9th</div><div class="on">10th</div><div>11th</div><div>12th</div>
+          </div>
+
+          <div class="h-word" style="font-size:26px;margin-top:36px;">What's your board?</div>
+          <div class="opt on" style="margin-top:16px;"><div class="grow"><div class="t">CBSE</div><div class="s">Central Board of Secondary Education</div></div><span style="color:var(--accent);">✓</span></div>
+          <div class="opt"><div class="grow"><div class="t">ICSE</div><div class="s">Indian Certificate of Secondary Education</div></div></div>
+          <div class="opt"><div class="grow"><div class="t">Madhya Pradesh – MPBSE</div><div class="s">Board of Secondary Education, MP</div></div></div>
+        </div>
+        <div style="padding:10px 18px 18px;">
+          <div class="btn">Continue</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIBRARY -->
+  <div class="phone-wrap">
+    <p class="phone-label">Learn · library</p>
+    <div class="phone">
+      <div class="blob-a"></div><div class="blob-b"></div>
+      <div class="screen">
+        <div class="scroll">
+          <div class="row" style="gap:8px;margin-top:6px;">
+            <div class="mark" style="width:20px;height:20px;border-radius:6px;"></div>
+            <div class="wordmark" style="font-size:12.5px;letter-spacing:2.2px;">SHIKHAR</div>
+          </div>
+
+          <div class="h-word" style="font-size:29px;margin-top:22px;">Your shelf</div>
+          <div class="sub">4 subjects · 41 chapters, all from your class.</div>
+
+          <div class="row" style="gap:8px;margin-bottom:22px;">
+            <span class="pill" style="background:var(--amber-soft);color:var(--amber);font-size:10px;letter-spacing:1.1px;">CLASS 10</span>
+            <span class="pill" style="background:var(--accent-soft);color:var(--accent);font-size:10px;letter-spacing:1.1px;">14 OPENED</span>
+          </div>
+
+          <div class="label" style="margin-bottom:12px;">SUBJECTS</div>
+
+          <div class="card lib-card">
+            <div class="row">
+              <div class="ic" style="background:rgba(62,156,99,0.12);color:var(--green);">∑</div>
+              <div class="grow" style="margin-left:14px;">
+                <div class="t">Mathematics</div>
+                <div class="s">Chapter 14 of 14 in progress</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="track" style="height:4px;margin-top:14px;"><span style="width:96%;"></span></div>
+          </div>
+
+          <div class="card lib-card">
+            <div class="row">
+              <div class="ic" style="background:rgba(63,143,138,0.12);color:#3f8f8a;">⚗</div>
+              <div class="grow" style="margin-left:14px;">
+                <div class="t">Science</div>
+                <div class="s">Chapter 1 of 13 in progress</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="track" style="height:4px;margin-top:14px;"><span style="width:8%;background:#3f8f8a;"></span></div>
+          </div>
+
+          <div class="card lib-card">
+            <div class="row">
+              <div class="ic" style="background:rgba(239,162,58,0.14);color:var(--amber);">◎</div>
+              <div class="grow" style="margin-left:14px;">
+                <div class="t">Social Science</div>
+                <div class="s">4 chapters · not started</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="track" style="height:4px;margin-top:14px;"><span style="width:0%;"></span></div>
+          </div>
+
+          <div class="card lib-card">
+            <div class="row">
+              <div class="ic" style="background:rgba(63,127,224,0.12);color:var(--blue);">A</div>
+              <div class="grow" style="margin-left:14px;">
+                <div class="t">English</div>
+                <div class="s">12 chapters · not started</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="track" style="height:4px;margin-top:14px;"><span style="width:0%;"></span></div>
+          </div>
+        </div>
+        <div class="nav">
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8h1"/></svg>PATH</div>
+          <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>LEARN</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></svg>TESTS</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ME</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // appearance skins
+  const skins = [
+    ['classic', 'Classic', '#dce8de'],
+    ['sunrise', 'Sunrise', '#f7c9a3'],
+    ['sage', 'Sage', '#bfe0b0'],
+    ['enchanted', 'Enchanted', '#b9a7e6'],
+    ['jungle', 'Jungle', '#a8d9a6'],
+    ['space', 'Space', '#8fb4e8'],
+  ];
+  const holder = document.getElementById('skins');
+  skins.forEach(([id, name, swatch], index) => {
+    const button = document.createElement('button');
+    button.className = 'skin-chip' + (index === 0 ? ' active' : '');
+    button.innerHTML = '<i style="background:' + swatch + '"></i>' + name;
+    button.onclick = () => {
+      document.body.dataset.skin = id;
+      document.querySelectorAll('.skin-chip').forEach((chip) => chip.classList.remove('active'));
+      button.classList.add('active');
+    };
+    holder.appendChild(button);
+  });
+
+  // live countdown to 15 Feb 2027, 09:00 IST
+  const exam = new Date('2027-02-15T09:00:00+05:30');
+  const pad = (value) => String(value).padStart(2, '0');
+
+  function tick() {
+    const now = new Date();
+    const diff = Math.max(0, exam - now);
+    const days = Math.floor(diff / 86400000);
+    const hours = Math.floor(diff / 3600000) % 24;
+    const mins = Math.floor(diff / 60000) % 60;
+    const secs = Math.floor(diff / 1000) % 60;
+
+    document.getElementById('cdDays').textContent = pad(days);
+    document.getElementById('cdHours').textContent = pad(hours);
+    document.getElementById('cdMins').textContent = pad(mins);
+    document.getElementById('cdSecs').textContent = pad(secs);
+
+    const ist = new Date(now.getTime() + (330 + now.getTimezoneOffset()) * 60000);
+    document.getElementById('istClock').textContent =
+      'IST ' + pad(ist.getHours()) + ':' + pad(ist.getMinutes()) + ':' + pad(ist.getSeconds());
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
