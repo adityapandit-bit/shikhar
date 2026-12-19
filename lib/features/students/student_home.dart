@@ -423,7 +423,7 @@ class _ClubPanel extends StatelessWidget {
     final next = progress.nextClubMilestone;
 
     return InkPanel(
-      onTap: () {},
+      onTap: () => _showClubSheet(context),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -475,6 +475,70 @@ class _ClubPanel extends StatelessWidget {
           const SizedBox(height: 16),
           _MilestoneRail(progress: progress),
         ],
+      ),
+    );
+  }
+
+  void _showClubSheet(BuildContext context) {
+    const ladder = [
+      ('Spark', 100),
+      ('Flame', 200),
+      ('Emerald', 300),
+      ('Gold', 400),
+      ('Diamond', 500),
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Daily XP Clubs', style: AppFonts.display(size: 23)),
+            const SizedBox(height: 8),
+            Text(
+              'XP earned today moves you up the ladder. Clubs reset every '
+              'midnight, so there is always a fresh start.',
+              style: AppFonts.body(size: 13, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            for (final step in ladder)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Icon(
+                      progress.todayXp >= step.$2
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      size: 16,
+                      color: progress.todayXp >= step.$2
+                          ? AppColors.success
+                          : AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${step.$1} Club',
+                      style: AppFonts.body(size: 13, color: AppColors.textPrimary),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${step.$2} XP',
+                      style: AppFonts.label(size: 10, spacing: 0.6),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(sheetContext),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
       ),
     );
   }
